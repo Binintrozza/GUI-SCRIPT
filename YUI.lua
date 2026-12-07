@@ -117,6 +117,14 @@ function MacLib:Window(Settings)
 	baseUIScale.Name = "BaseUIScale"
 	baseUIScale.Parent = base
 
+	local openSearchPalette
+	local closeSearchPalette
+	local registerSearchEntry
+	local cleanupSearchSystem
+	local searchOpen = false
+	local suppressMenuKeybindOnce = false
+	local MenuKeybind = Settings.Keybind or Enum.KeyCode.RightControl
+
 	local baseUICorner = Instance.new("UICorner")
 	baseUICorner.Name = "BaseUICorner"
 	baseUICorner.CornerRadius = UDim.new(0, 10)
@@ -446,14 +454,160 @@ function MacLib:Window(Settings)
 
 	information.Parent = sidebar
 
+	local searchHolder = Instance.new("Frame")
+	searchHolder.Name = "SearchHolder"
+	searchHolder.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	searchHolder.BackgroundTransparency = 1
+	searchHolder.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	searchHolder.BorderSizePixel = 0
+	searchHolder.Position = UDim2.fromOffset(0, 91)
+	searchHolder.Size = UDim2.new(1, 0, 0, 52)
+	searchHolder.Parent = sidebar
+
+	local searchHolderPadding = Instance.new("UIPadding")
+	searchHolderPadding.Name = "SearchHolderUIPadding"
+	searchHolderPadding.PaddingLeft = UDim.new(0, 10)
+	searchHolderPadding.PaddingRight = UDim.new(0, 10)
+	searchHolderPadding.PaddingTop = UDim.new(0, 10)
+	searchHolderPadding.PaddingBottom = UDim.new(0, 6)
+	searchHolderPadding.Parent = searchHolder
+
+	local searchTrigger = Instance.new("TextButton")
+	searchTrigger.Name = "SearchTrigger"
+	searchTrigger.AutoButtonColor = false
+	searchTrigger.Text = ""
+	searchTrigger.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	searchTrigger.BackgroundTransparency = 0.965
+	searchTrigger.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	searchTrigger.BorderSizePixel = 0
+	searchTrigger.Size = UDim2.fromScale(1, 1)
+	searchTrigger.Active = true
+	searchTrigger.Parent = searchHolder
+
+	local searchTriggerCorner = Instance.new("UICorner")
+	searchTriggerCorner.Name = "SearchTriggerUICorner"
+	searchTriggerCorner.CornerRadius = UDim.new(0, 8)
+	searchTriggerCorner.Parent = searchTrigger
+
+	local searchTriggerStroke = Instance.new("UIStroke")
+	searchTriggerStroke.Name = "SearchTriggerUIStroke"
+	searchTriggerStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	searchTriggerStroke.Color = Color3.fromRGB(255, 255, 255)
+	searchTriggerStroke.Transparency = 0.92
+	searchTriggerStroke.Parent = searchTrigger
+
+	local searchTriggerIcon = Instance.new("ImageLabel")
+	searchTriggerIcon.Name = "SearchTriggerIcon"
+	searchTriggerIcon.Image = assets.searchIcon
+	searchTriggerIcon.ImageColor3 = Color3.fromRGB(210, 210, 210)
+	searchTriggerIcon.ImageTransparency = 0.25
+	searchTriggerIcon.AnchorPoint = Vector2.new(0, 0.5)
+	searchTriggerIcon.BackgroundTransparency = 1
+	searchTriggerIcon.BorderSizePixel = 0
+	searchTriggerIcon.Position = UDim2.new(0, 12, 0.5, 0)
+	searchTriggerIcon.Size = UDim2.fromOffset(14, 14)
+	searchTriggerIcon.Parent = searchTrigger
+
+	local searchTriggerLabel = Instance.new("TextLabel")
+	searchTriggerLabel.Name = "SearchTriggerLabel"
+	searchTriggerLabel.FontFace = Font.new(
+		assets.interFont,
+		Enum.FontWeight.Medium,
+		Enum.FontStyle.Normal
+	)
+	searchTriggerLabel.Text = "Search"
+	searchTriggerLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+	searchTriggerLabel.TextSize = 13
+	searchTriggerLabel.TextTransparency = 0.45
+	searchTriggerLabel.TextTruncate = Enum.TextTruncate.AtEnd
+	searchTriggerLabel.TextXAlignment = Enum.TextXAlignment.Left
+	searchTriggerLabel.AnchorPoint = Vector2.new(0, 0.5)
+	searchTriggerLabel.BackgroundTransparency = 1
+	searchTriggerLabel.BorderSizePixel = 0
+	searchTriggerLabel.Position = UDim2.new(0, 34, 0.5, 0)
+	searchTriggerLabel.Size = UDim2.new(1, -92, 1, 0)
+	searchTriggerLabel.Parent = searchTrigger
+
+	local searchShortcutBadge = Instance.new("Frame")
+	searchShortcutBadge.Name = "SearchShortcutBadge"
+	searchShortcutBadge.AnchorPoint = Vector2.new(1, 0.5)
+	searchShortcutBadge.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	searchShortcutBadge.BackgroundTransparency = 0.94
+	searchShortcutBadge.BorderSizePixel = 0
+	searchShortcutBadge.Position = UDim2.new(1, -8, 0.5, 0)
+	searchShortcutBadge.Size = UDim2.fromOffset(44, 20)
+	searchShortcutBadge.Parent = searchTrigger
+
+	local searchShortcutCorner = Instance.new("UICorner")
+	searchShortcutCorner.CornerRadius = UDim.new(0, 5)
+	searchShortcutCorner.Parent = searchShortcutBadge
+
+	local searchShortcutStroke = Instance.new("UIStroke")
+	searchShortcutStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	searchShortcutStroke.Color = Color3.fromRGB(255, 255, 255)
+	searchShortcutStroke.Transparency = 0.92
+	searchShortcutStroke.Parent = searchShortcutBadge
+
+	local searchShortcutText = Instance.new("TextLabel")
+	searchShortcutText.Name = "SearchShortcutText"
+	searchShortcutText.FontFace = Font.new(
+		assets.interFont,
+		Enum.FontWeight.Medium,
+		Enum.FontStyle.Normal
+	)
+	searchShortcutText.Text = "Ctrl K"
+	searchShortcutText.TextColor3 = Color3.fromRGB(255, 255, 255)
+	searchShortcutText.TextSize = 11
+	searchShortcutText.TextTransparency = 0.35
+	searchShortcutText.BackgroundTransparency = 1
+	searchShortcutText.BorderSizePixel = 0
+	searchShortcutText.Size = UDim2.fromScale(1, 1)
+	searchShortcutText.Parent = searchShortcutBadge
+
+	searchTrigger.MouseEnter:Connect(function()
+		Tween(searchTrigger, TweenInfo.new(0.15, Enum.EasingStyle.Sine), {
+			BackgroundTransparency = 0.935
+		}):Play()
+		Tween(searchTriggerStroke, TweenInfo.new(0.15, Enum.EasingStyle.Sine), {
+			Transparency = 0.85
+		}):Play()
+		Tween(searchTriggerLabel, TweenInfo.new(0.15, Enum.EasingStyle.Sine), {
+			TextTransparency = 0.2
+		}):Play()
+		Tween(searchTriggerIcon, TweenInfo.new(0.15, Enum.EasingStyle.Sine), {
+			ImageTransparency = 0.1
+		}):Play()
+	end)
+
+	searchTrigger.MouseLeave:Connect(function()
+		Tween(searchTrigger, TweenInfo.new(0.15, Enum.EasingStyle.Sine), {
+			BackgroundTransparency = 0.965
+		}):Play()
+		Tween(searchTriggerStroke, TweenInfo.new(0.15, Enum.EasingStyle.Sine), {
+			Transparency = 0.92
+		}):Play()
+		Tween(searchTriggerLabel, TweenInfo.new(0.15, Enum.EasingStyle.Sine), {
+			TextTransparency = 0.45
+		}):Play()
+		Tween(searchTriggerIcon, TweenInfo.new(0.15, Enum.EasingStyle.Sine), {
+			ImageTransparency = 0.25
+		}):Play()
+	end)
+
+	searchTrigger.MouseButton1Click:Connect(function()
+		if openSearchPalette then
+			openSearchPalette()
+		end
+	end)
+
 	local sidebarGroup = Instance.new("Frame")
 	sidebarGroup.Name = "SidebarGroup"
 	sidebarGroup.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 	sidebarGroup.BackgroundTransparency = 1
 	sidebarGroup.BorderColor3 = Color3.fromRGB(0, 0, 0)
 	sidebarGroup.BorderSizePixel = 0
-	sidebarGroup.Position = UDim2.fromOffset(0, 91)
-	sidebarGroup.Size = UDim2.new(1, 0, 1, -91)
+	sidebarGroup.Position = UDim2.fromOffset(0, 143)
+	sidebarGroup.Size = UDim2.new(1, 0, 1, -143)
 
 	local userInfo = Instance.new("Frame")
 	userInfo.Name = "UserInfo"
@@ -596,7 +750,7 @@ function MacLib:Window(Settings)
 	sidebarGroupUIPadding.Name = "SidebarGroupUIPadding"
 	sidebarGroupUIPadding.PaddingLeft = UDim.new(0, 10)
 	sidebarGroupUIPadding.PaddingRight = UDim.new(0, 10)
-	sidebarGroupUIPadding.PaddingTop = UDim.new(0, 31)
+	sidebarGroupUIPadding.PaddingTop = UDim.new(0, 8)
 	sidebarGroupUIPadding.Parent = sidebarGroup
 
 	local tabSwitchers = Instance.new("Frame")
@@ -797,6 +951,7 @@ function MacLib:Window(Settings)
 	end
 
 	local function onDragStart(input)
+		if searchOpen then return end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			dragging_ = true
 			dragStart = input.Position
@@ -923,6 +1078,1029 @@ function MacLib:Window(Settings)
 	globalSettingsUIScale.Scale = 1e-07
 	globalSettingsUIScale.Parent = globalSettings
 	globalSettings.Parent = base
+
+	--// Feature Search System (Indexed O(N) scan + Pooled UI Rows)
+	local MAX_SEARCH_RESULTS = 32
+	local searchEntries = {}
+	local recentEntries = {}
+	local searchPool = {}
+	local currentMatches = {}
+	local selectedMatchIndex = 0
+	local searchUnloaded = false
+	local searchNeedsRefresh = false
+	local searchDebounceToken = 0
+	local searchJumpToken = 0
+	local searchHighlightConn = nil
+	local searchHighlightActiveUntil = 0
+
+	local KIND_PRIORITY = {
+		Toggle = 12,
+		Dropdown = 11,
+		Slider = 10,
+		Button = 9,
+		Input = 8,
+		Keybind = 7,
+		Colorpicker = 6,
+		Tab = 5,
+		Header = 4,
+		Paragraph = 3,
+		Label = 2,
+		SubLabel = 1,
+	}
+
+	local KIND_ACCENT = {
+		Toggle = Color3.fromRGB(115, 200, 255),
+		Dropdown = Color3.fromRGB(178, 145, 255),
+		Slider = Color3.fromRGB(255, 200, 110),
+		Button = Color3.fromRGB(125, 225, 165),
+		Input = Color3.fromRGB(130, 225, 220),
+		Keybind = Color3.fromRGB(255, 160, 185),
+		Colorpicker = Color3.fromRGB(255, 155, 130),
+		Tab = Color3.fromRGB(235, 235, 235),
+		Header = Color3.fromRGB(215, 215, 215),
+		Paragraph = Color3.fromRGB(190, 190, 190),
+		Label = Color3.fromRGB(175, 175, 175),
+		SubLabel = Color3.fromRGB(155, 155, 155),
+	}
+
+	local function sanitizeSearchText(raw)
+		if raw == nil then return "" end
+		local s = tostring(raw)
+		if s == "" then return "" end
+		s = s:gsub("<[^<>]->", "")
+		s = s:gsub("%s+", " ")
+		return s:match("^%s*(.-)%s*$") or ""
+	end
+
+	local function makeSearchHeaderRef(text)
+		return {
+			raw = text,
+			name = "",
+			lower = "",
+			dirty = true,
+		}
+	end
+
+	local function syncHeaderRef(hRef)
+		if hRef and hRef.dirty then
+			local clean = sanitizeSearchText(hRef.raw)
+			hRef.name = clean
+			hRef.lower = clean:lower()
+			hRef.dirty = false
+		end
+	end
+
+	local function syncSearchEntry(entry)
+		if entry.dirty then
+			local cleanName = sanitizeSearchText(entry.rawName)
+			if cleanName ~= "" or entry.name == "" then
+				entry.name = cleanName
+				entry.lowerName = cleanName:lower()
+			end
+			local cleanExtra = sanitizeSearchText(entry.rawExtra)
+			entry.lowerExtra = cleanExtra:lower()
+			if entry.tabDirty then
+				local cleanTab = sanitizeSearchText(entry.rawTab)
+				entry.tabName = cleanTab
+				entry.lowerTab = cleanTab:lower()
+				entry.tabDirty = false
+			end
+			entry.dirty = false
+		end
+		if entry.headerRef and entry.headerRef.dirty then
+			syncHeaderRef(entry.headerRef)
+		end
+	end
+
+	local highlightClip = Instance.new("Frame")
+	highlightClip.Name = "SearchHighlightClip"
+	highlightClip.BackgroundTransparency = 1
+	highlightClip.BorderSizePixel = 0
+	highlightClip.ClipsDescendants = true
+	highlightClip.Position = UDim2.fromOffset(0, 63)
+	highlightClip.Size = UDim2.new(1, 0, 1, -63)
+	highlightClip.ZIndex = 4
+	highlightClip.Parent = content
+
+	local searchHighlight = Instance.new("Frame")
+	searchHighlight.Name = "SearchHighlight"
+	searchHighlight.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	searchHighlight.BackgroundTransparency = 1
+	searchHighlight.BorderSizePixel = 0
+	searchHighlight.Visible = false
+	searchHighlight.ZIndex = 4
+	searchHighlight.Parent = highlightClip
+
+	local searchHighlightCorner = Instance.new("UICorner")
+	searchHighlightCorner.CornerRadius = UDim.new(0, 8)
+	searchHighlightCorner.Parent = searchHighlight
+
+	local searchHighlightStroke = Instance.new("UIStroke")
+	searchHighlightStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	searchHighlightStroke.Color = Color3.fromRGB(255, 255, 255)
+	searchHighlightStroke.Thickness = 1.5
+	searchHighlightStroke.Transparency = 1
+	searchHighlightStroke.Parent = searchHighlight
+
+	local function stopHighlightEffect()
+		if searchHighlightConn then
+			searchHighlightConn:Disconnect()
+			searchHighlightConn = nil
+		end
+		searchHighlight.Visible = false
+		searchHighlight.BackgroundTransparency = 1
+		searchHighlightStroke.Transparency = 1
+	end
+
+	local function pulseElementHighlight(target, tabContent)
+		stopHighlightEffect()
+		if not target or not target.Parent or not tabContent then return end
+
+		searchHighlight.Visible = true
+		searchHighlight.BackgroundTransparency = 1
+		searchHighlightStroke.Transparency = 1
+
+		Tween(searchHighlight, TweenInfo.new(0.18, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
+			BackgroundTransparency = 0.91
+		}):Play()
+		Tween(searchHighlightStroke, TweenInfo.new(0.18, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
+			Transparency = 0.25
+		}):Play()
+
+		local startedAt = os.clock()
+		local fadeStarted = false
+		searchHighlightActiveUntil = startedAt + 1.35
+
+		searchHighlightConn = RunService.RenderStepped:Connect(function()
+			if searchUnloaded or not target.Parent or not target:IsDescendantOf(content) or tabContent.Parent ~= content then
+				stopHighlightEffect()
+				return
+			end
+
+			local now = os.clock()
+			if now >= searchHighlightActiveUntil then
+				stopHighlightEffect()
+				return
+			end
+
+			if not fadeStarted and now >= startedAt + 0.85 then
+				fadeStarted = true
+				Tween(searchHighlight, TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.In), {
+					BackgroundTransparency = 1
+				}):Play()
+				Tween(searchHighlightStroke, TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.In), {
+					Transparency = 1
+				}):Play()
+			end
+
+			local scale = math.max(baseUIScale.Scale, 0.01)
+			local clipPos = highlightClip.AbsolutePosition
+			local tPos = target.AbsolutePosition
+			local tSize = target.AbsoluteSize
+			searchHighlight.Position = UDim2.fromOffset(
+				(tPos.X - clipPos.X) / scale - 8,
+				(tPos.Y - clipPos.Y) / scale - 4
+			)
+			searchHighlight.Size = UDim2.fromOffset(
+				tSize.X / scale + 16,
+				tSize.Y / scale + 8
+			)
+		end)
+	end
+
+	local searchCanvas = Instance.new("Frame")
+	searchCanvas.Name = "SearchCanvas"
+	searchCanvas.BackgroundTransparency = 1
+	searchCanvas.BorderSizePixel = 0
+	searchCanvas.Size = UDim2.fromScale(1, 1)
+	searchCanvas.Visible = false
+	searchCanvas.ZIndex = 20
+	searchCanvas.Parent = base
+
+	local searchBackdrop = Instance.new("TextButton")
+	searchBackdrop.Name = "SearchBackdrop"
+	searchBackdrop.AutoButtonColor = false
+	searchBackdrop.Text = ""
+	searchBackdrop.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+	searchBackdrop.BackgroundTransparency = 0.45
+	searchBackdrop.BorderSizePixel = 0
+	searchBackdrop.Size = UDim2.fromScale(1, 1)
+	searchBackdrop.Active = true
+	searchBackdrop.Parent = searchCanvas
+
+	local searchBackdropCorner = Instance.new("UICorner")
+	searchBackdropCorner.CornerRadius = UDim.new(0, 10)
+	searchBackdropCorner.Parent = searchBackdrop
+
+	local searchModal = Instance.new("Frame")
+	searchModal.Name = "SearchModal"
+	searchModal.AnchorPoint = Vector2.new(0.5, 0.5)
+	searchModal.Position = UDim2.fromScale(0.5, 0.48)
+	searchModal.Size = UDim2.new(0.68, 0, 0.74, 0)
+	searchModal.BackgroundColor3 = Color3.fromRGB(18, 18, 18)
+	searchModal.BackgroundTransparency = 0.02
+	searchModal.BorderSizePixel = 0
+	searchModal.ClipsDescendants = true
+	searchModal.Active = true
+	searchModal.Parent = searchCanvas
+
+	local searchModalSizeConstraint = Instance.new("UISizeConstraint")
+	searchModalSizeConstraint.MinSize = Vector2.new(300, 220)
+	searchModalSizeConstraint.MaxSize = Vector2.new(540, 430)
+	searchModalSizeConstraint.Parent = searchModal
+
+	local searchModalScale = Instance.new("UIScale")
+	searchModalScale.Scale = 0.96
+	searchModalScale.Parent = searchModal
+
+	local searchModalCorner = Instance.new("UICorner")
+	searchModalCorner.CornerRadius = UDim.new(0, 10)
+	searchModalCorner.Parent = searchModal
+
+	local searchModalStroke = Instance.new("UIStroke")
+	searchModalStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	searchModalStroke.Color = Color3.fromRGB(255, 255, 255)
+	searchModalStroke.Transparency = 0.88
+	searchModalStroke.Parent = searchModal
+
+	local searchHeader = Instance.new("Frame")
+	searchHeader.Name = "SearchHeader"
+	searchHeader.BackgroundTransparency = 1
+	searchHeader.BorderSizePixel = 0
+	searchHeader.Size = UDim2.new(1, 0, 0, 48)
+	searchHeader.Parent = searchModal
+
+	local searchModalIcon = Instance.new("ImageLabel")
+	searchModalIcon.Name = "SearchIcon"
+	searchModalIcon.Image = assets.searchIcon
+	searchModalIcon.ImageColor3 = Color3.fromRGB(215, 215, 215)
+	searchModalIcon.ImageTransparency = 0.2
+	searchModalIcon.AnchorPoint = Vector2.new(0, 0.5)
+	searchModalIcon.BackgroundTransparency = 1
+	searchModalIcon.BorderSizePixel = 0
+	searchModalIcon.Position = UDim2.new(0, 16, 0.5, 0)
+	searchModalIcon.Size = UDim2.fromOffset(15, 15)
+	searchModalIcon.Parent = searchHeader
+
+	local searchInputBox = Instance.new("TextBox")
+	searchInputBox.Name = "SearchInputBox"
+	searchInputBox.FontFace = Font.new(assets.interFont)
+	searchInputBox.PlaceholderColor3 = Color3.fromRGB(145, 145, 145)
+	searchInputBox.PlaceholderText = "Search features, tabs, sections..."
+	searchInputBox.Text = ""
+	searchInputBox.ClearTextOnFocus = false
+	searchInputBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+	searchInputBox.TextSize = 14
+	searchInputBox.TextTransparency = 0.05
+	searchInputBox.TextXAlignment = Enum.TextXAlignment.Left
+	searchInputBox.AnchorPoint = Vector2.new(0, 0.5)
+	searchInputBox.BackgroundTransparency = 1
+	searchInputBox.BorderSizePixel = 0
+	searchInputBox.Position = UDim2.new(0, 40, 0.5, 0)
+	searchInputBox.Size = UDim2.new(1, -112, 1, -10)
+	searchInputBox.Parent = searchHeader
+
+	local searchClearBtn = Instance.new("TextButton")
+	searchClearBtn.Name = "SearchClearButton"
+	searchClearBtn.AutoButtonColor = false
+	searchClearBtn.FontFace = Font.new(assets.interFont, Enum.FontWeight.Medium, Enum.FontStyle.Normal)
+	searchClearBtn.Text = "×"
+	searchClearBtn.TextColor3 = Color3.fromRGB(220, 220, 220)
+	searchClearBtn.TextSize = 16
+	searchClearBtn.TextTransparency = 0.35
+	searchClearBtn.AnchorPoint = Vector2.new(1, 0.5)
+	searchClearBtn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	searchClearBtn.BackgroundTransparency = 0.94
+	searchClearBtn.BorderSizePixel = 0
+	searchClearBtn.Position = UDim2.new(1, -54, 0.5, 0)
+	searchClearBtn.Size = UDim2.fromOffset(22, 22)
+	searchClearBtn.Visible = false
+	searchClearBtn.Parent = searchHeader
+
+	local searchClearCorner = Instance.new("UICorner")
+	searchClearCorner.CornerRadius = UDim.new(0, 6)
+	searchClearCorner.Parent = searchClearBtn
+
+	local searchEscBtn = Instance.new("TextButton")
+	searchEscBtn.Name = "SearchEscButton"
+	searchEscBtn.AutoButtonColor = false
+	searchEscBtn.FontFace = Font.new(assets.interFont, Enum.FontWeight.Medium, Enum.FontStyle.Normal)
+	searchEscBtn.Text = "ESC"
+	searchEscBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	searchEscBtn.TextSize = 10
+	searchEscBtn.TextTransparency = 0.4
+	searchEscBtn.AnchorPoint = Vector2.new(1, 0.5)
+	searchEscBtn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	searchEscBtn.BackgroundTransparency = 0.94
+	searchEscBtn.BorderSizePixel = 0
+	searchEscBtn.Position = UDim2.new(1, -14, 0.5, 0)
+	searchEscBtn.Size = UDim2.fromOffset(34, 22)
+	searchEscBtn.Parent = searchHeader
+
+	local searchEscCorner = Instance.new("UICorner")
+	searchEscCorner.CornerRadius = UDim.new(0, 5)
+	searchEscCorner.Parent = searchEscBtn
+
+	local searchEscStroke = Instance.new("UIStroke")
+	searchEscStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	searchEscStroke.Color = Color3.fromRGB(255, 255, 255)
+	searchEscStroke.Transparency = 0.92
+	searchEscStroke.Parent = searchEscBtn
+
+	local searchHeaderDivider = Instance.new("Frame")
+	searchHeaderDivider.Name = "SearchHeaderDivider"
+	searchHeaderDivider.AnchorPoint = Vector2.new(0, 1)
+	searchHeaderDivider.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	searchHeaderDivider.BackgroundTransparency = 0.9
+	searchHeaderDivider.BorderSizePixel = 0
+	searchHeaderDivider.Position = UDim2.fromScale(0, 1)
+	searchHeaderDivider.Size = UDim2.new(1, 0, 0, 1)
+	searchHeaderDivider.Parent = searchHeader
+
+	local searchStatusBar = Instance.new("Frame")
+	searchStatusBar.Name = "SearchStatusBar"
+	searchStatusBar.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	searchStatusBar.BackgroundTransparency = 0.985
+	searchStatusBar.BorderSizePixel = 0
+	searchStatusBar.Position = UDim2.fromOffset(0, 48)
+	searchStatusBar.Size = UDim2.new(1, 0, 0, 26)
+	searchStatusBar.Parent = searchModal
+
+	local searchStatusLabel = Instance.new("TextLabel")
+	searchStatusLabel.Name = "SearchStatusLabel"
+	searchStatusLabel.FontFace = Font.new(assets.interFont, Enum.FontWeight.Medium, Enum.FontStyle.Normal)
+	searchStatusLabel.Text = "Quick Access"
+	searchStatusLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+	searchStatusLabel.TextSize = 11
+	searchStatusLabel.TextTransparency = 0.5
+	searchStatusLabel.TextXAlignment = Enum.TextXAlignment.Left
+	searchStatusLabel.TextTruncate = Enum.TextTruncate.AtEnd
+	searchStatusLabel.BackgroundTransparency = 1
+	searchStatusLabel.BorderSizePixel = 0
+	searchStatusLabel.Position = UDim2.fromOffset(16, 0)
+	searchStatusLabel.Size = UDim2.new(0.58, -16, 1, 0)
+	searchStatusLabel.Parent = searchStatusBar
+
+	local searchHintLabel = Instance.new("TextLabel")
+	searchHintLabel.Name = "SearchHintLabel"
+	searchHintLabel.FontFace = Font.new(assets.interFont)
+	searchHintLabel.Text = "↑↓ Navigate  •  ↵ Jump"
+	searchHintLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+	searchHintLabel.TextSize = 11
+	searchHintLabel.TextTransparency = 0.58
+	searchHintLabel.TextXAlignment = Enum.TextXAlignment.Right
+	searchHintLabel.AnchorPoint = Vector2.new(1, 0)
+	searchHintLabel.BackgroundTransparency = 1
+	searchHintLabel.BorderSizePixel = 0
+	searchHintLabel.Position = UDim2.new(1, -14, 0, 0)
+	searchHintLabel.Size = UDim2.new(0.42, -8, 1, 0)
+	searchHintLabel.Parent = searchStatusBar
+
+	local searchStatusDivider = Instance.new("Frame")
+	searchStatusDivider.AnchorPoint = Vector2.new(0, 1)
+	searchStatusDivider.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	searchStatusDivider.BackgroundTransparency = 0.92
+	searchStatusDivider.BorderSizePixel = 0
+	searchStatusDivider.Position = UDim2.fromScale(0, 1)
+	searchStatusDivider.Size = UDim2.new(1, 0, 0, 1)
+	searchStatusDivider.Parent = searchStatusBar
+
+	local searchResultsScroll = Instance.new("ScrollingFrame")
+	searchResultsScroll.Name = "SearchResultsScroll"
+	searchResultsScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	searchResultsScroll.BottomImage = ""
+	searchResultsScroll.CanvasSize = UDim2.new()
+	searchResultsScroll.ScrollBarImageTransparency = 0.72
+	searchResultsScroll.ScrollBarThickness = 2
+	searchResultsScroll.TopImage = ""
+	searchResultsScroll.BackgroundTransparency = 1
+	searchResultsScroll.BorderSizePixel = 0
+	searchResultsScroll.Position = UDim2.fromOffset(0, 74)
+	searchResultsScroll.Size = UDim2.new(1, 0, 1, -74)
+	searchResultsScroll.Parent = searchModal
+
+	local searchResultsPadding = Instance.new("UIPadding")
+	searchResultsPadding.PaddingTop = UDim.new(0, 6)
+	searchResultsPadding.PaddingBottom = UDim.new(0, 8)
+	searchResultsPadding.PaddingLeft = UDim.new(0, 8)
+	searchResultsPadding.PaddingRight = UDim.new(0, 8)
+	searchResultsPadding.Parent = searchResultsScroll
+
+	local searchResultsLayout = Instance.new("UIListLayout")
+	searchResultsLayout.Padding = UDim.new(0, 4)
+	searchResultsLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	searchResultsLayout.Parent = searchResultsScroll
+
+	local searchEmptyLabel = Instance.new("TextLabel")
+	searchEmptyLabel.Name = "SearchEmptyLabel"
+	searchEmptyLabel.FontFace = Font.new(assets.interFont, Enum.FontWeight.Medium, Enum.FontStyle.Normal)
+	searchEmptyLabel.Text = "No matching features found."
+	searchEmptyLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+	searchEmptyLabel.TextSize = 13
+	searchEmptyLabel.TextTransparency = 0.55
+	searchEmptyLabel.BackgroundTransparency = 1
+	searchEmptyLabel.BorderSizePixel = 0
+	searchEmptyLabel.Position = UDim2.fromOffset(0, 74)
+	searchEmptyLabel.Size = UDim2.new(1, 0, 1, -74)
+	searchEmptyLabel.Visible = false
+	searchEmptyLabel.Parent = searchModal
+
+	local function isSearchEntryAvailable(entry)
+		if entry.tabSwitcher and (not entry.tabSwitcher.Parent or not entry.tabSwitcher.Visible) then
+			return false
+		end
+		if entry.section and (not entry.section.Parent or not entry.section.Visible) then
+			return false
+		end
+		if entry.instance and (not entry.instance.Parent or not entry.instance.Visible) then
+			return false
+		end
+		syncSearchEntry(entry)
+		return entry.name ~= ""
+	end
+
+	local function updateRowSelectionVisuals()
+		for i = 1, #searchPool do
+			local row = searchPool[i]
+			if row.button.Visible then
+				local isSel = (i == selectedMatchIndex)
+				row.button.BackgroundTransparency = isSel and 0.925 or 1
+				row.stroke.Transparency = isSel and 0.86 or 1
+				row.jumpHint.Visible = isSel
+				row.titleLabel.TextTransparency = isSel and 0.02 or 0.14
+			end
+		end
+
+		if selectedMatchIndex > 0 and searchPool[selectedMatchIndex] and searchPool[selectedMatchIndex].button.Visible then
+			local rowBtn = searchPool[selectedMatchIndex].button
+			local viewTop = searchResultsScroll.CanvasPosition.Y
+			local viewHeight = searchResultsScroll.AbsoluteSize.Y
+			local relTop = viewTop + (rowBtn.AbsolutePosition.Y - searchResultsScroll.AbsolutePosition.Y)
+			local relHeight = rowBtn.AbsoluteSize.Y
+			if relTop < viewTop + 4 then
+				searchResultsScroll.CanvasPosition = Vector2.new(0, math.max(0, relTop - 6))
+			elseif relTop + relHeight > viewTop + viewHeight - 4 then
+				searchResultsScroll.CanvasPosition = Vector2.new(0, math.max(0, relTop + relHeight - viewHeight + 6))
+			end
+		end
+	end
+
+	local function jumpToSearchEntry(entry)
+		if not entry or searchUnloaded then return end
+		if closeSearchPalette then
+			closeSearchPalette()
+		end
+
+		for i = #recentEntries, 1, -1 do
+			if recentEntries[i] == entry then
+				table.remove(recentEntries, i)
+			end
+		end
+		table.insert(recentEntries, 1, entry)
+		if #recentEntries > 6 then
+			table.remove(recentEntries)
+		end
+
+		if entry.tabSelectFn then
+			entry.tabSelectFn()
+		end
+		if entry.tabSwitcher and entry.tabSwitcher.Parent and tabSwitchersScrollingFrame and tabSwitchersScrollingFrame.Parent then
+			local tsPos = tabSwitchersScrollingFrame.CanvasPosition.Y
+			local tsViewH = tabSwitchersScrollingFrame.AbsoluteSize.Y
+			local swTop = tsPos + (entry.tabSwitcher.AbsolutePosition.Y - tabSwitchersScrollingFrame.AbsolutePosition.Y)
+			local swH = entry.tabSwitcher.AbsoluteSize.Y
+			local tsMax = math.max(0, tabSwitchersScrollingFrame.AbsoluteCanvasSize.Y - tsViewH)
+			if swTop < tsPos then
+				tabSwitchersScrollingFrame.CanvasPosition = Vector2.new(0, math.clamp(swTop - 6, 0, tsMax))
+			elseif swTop + swH > tsPos + tsViewH then
+				tabSwitchersScrollingFrame.CanvasPosition = Vector2.new(0, math.clamp(swTop + swH - tsViewH + 6, 0, tsMax))
+			end
+		end
+
+		searchJumpToken += 1
+		local myToken = searchJumpToken
+
+		task.spawn(function()
+			RunService.RenderStepped:Wait()
+			if myToken ~= searchJumpToken or searchUnloaded then return end
+			RunService.RenderStepped:Wait()
+			if myToken ~= searchJumpToken or searchUnloaded then return end
+
+			local scroller = entry.scrollingFrame
+			if not scroller or not scroller.Parent then return end
+
+			if entry.kind == "Tab" or not entry.instance then
+				Tween(scroller, TweenInfo.new(0.22, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out), {
+					CanvasPosition = Vector2.new(0, 0)
+				}):Play()
+				return
+			end
+
+			if not entry.instance.Parent then return end
+			local viewportH = scroller.AbsoluteSize.Y
+			local maxCanvasY = math.max(0, scroller.AbsoluteCanvasSize.Y - scroller.AbsoluteSize.Y)
+			local canvasTopY = scroller.CanvasPosition.Y + (entry.instance.AbsolutePosition.Y - scroller.AbsolutePosition.Y)
+			local targetH = entry.instance.AbsoluteSize.Y
+			local desiredY = math.clamp(canvasTopY - math.max(16, (viewportH - targetH) * 0.35), 0, maxCanvasY)
+
+			if math.abs(scroller.CanvasPosition.Y - desiredY) > 2 then
+				Tween(scroller, TweenInfo.new(0.24, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out), {
+					CanvasPosition = Vector2.new(0, desiredY)
+				}):Play()
+			end
+
+			pulseElementHighlight(entry.instance, entry.tabContent)
+		end)
+	end
+
+	local function getOrCreateSearchRow(index)
+		local existing = searchPool[index]
+		if existing then return existing end
+
+		local rowBtn = Instance.new("TextButton")
+		rowBtn.Name = "SearchResultRow"
+		rowBtn.AutoButtonColor = false
+		rowBtn.Text = ""
+		rowBtn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+		rowBtn.BackgroundTransparency = 1
+		rowBtn.BorderSizePixel = 0
+		rowBtn.LayoutOrder = index
+		rowBtn.Size = UDim2.new(1, 0, 0, 44)
+		rowBtn.Visible = false
+		rowBtn.Active = true
+		rowBtn.Parent = searchResultsScroll
+
+		local rowCorner = Instance.new("UICorner")
+		rowCorner.CornerRadius = UDim.new(0, 7)
+		rowCorner.Parent = rowBtn
+
+		local rowStroke = Instance.new("UIStroke")
+		rowStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		rowStroke.Color = Color3.fromRGB(255, 255, 255)
+		rowStroke.Transparency = 1
+		rowStroke.Parent = rowBtn
+
+		local badge = Instance.new("Frame")
+		badge.Name = "KindBadge"
+		badge.AnchorPoint = Vector2.new(0, 0.5)
+		badge.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+		badge.BackgroundTransparency = 0.94
+		badge.BorderSizePixel = 0
+		badge.Position = UDim2.new(0, 10, 0.5, 0)
+		badge.Size = UDim2.fromOffset(70, 20)
+		badge.Parent = rowBtn
+
+		local badgeCorner = Instance.new("UICorner")
+		badgeCorner.CornerRadius = UDim.new(0, 5)
+		badgeCorner.Parent = badge
+
+		local badgeText = Instance.new("TextLabel")
+		badgeText.Name = "BadgeText"
+		badgeText.FontFace = Font.new(assets.interFont, Enum.FontWeight.Medium, Enum.FontStyle.Normal)
+		badgeText.Text = ""
+		badgeText.TextColor3 = Color3.fromRGB(220, 220, 220)
+		badgeText.TextSize = 10
+		badgeText.TextTransparency = 0.1
+		badgeText.TextTruncate = Enum.TextTruncate.AtEnd
+		badgeText.BackgroundTransparency = 1
+		badgeText.BorderSizePixel = 0
+		badgeText.Size = UDim2.fromScale(1, 1)
+		badgeText.Parent = badge
+
+		local titleLabel = Instance.new("TextLabel")
+		titleLabel.Name = "TitleLabel"
+		titleLabel.FontFace = Font.new(assets.interFont, Enum.FontWeight.Medium, Enum.FontStyle.Normal)
+		titleLabel.Text = ""
+		titleLabel.RichText = false
+		titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+		titleLabel.TextSize = 13
+		titleLabel.TextTransparency = 0.14
+		titleLabel.TextTruncate = Enum.TextTruncate.AtEnd
+		titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+		titleLabel.BackgroundTransparency = 1
+		titleLabel.BorderSizePixel = 0
+		titleLabel.Position = UDim2.fromOffset(90, 5)
+		titleLabel.Size = UDim2.new(1, -148, 0, 18)
+		titleLabel.Parent = rowBtn
+
+		local pathLabel = Instance.new("TextLabel")
+		pathLabel.Name = "PathLabel"
+		pathLabel.FontFace = Font.new(assets.interFont)
+		pathLabel.Text = ""
+		pathLabel.RichText = false
+		pathLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+		pathLabel.TextSize = 11
+		pathLabel.TextTransparency = 0.55
+		pathLabel.TextTruncate = Enum.TextTruncate.AtEnd
+		pathLabel.TextXAlignment = Enum.TextXAlignment.Left
+		pathLabel.BackgroundTransparency = 1
+		pathLabel.BorderSizePixel = 0
+		pathLabel.Position = UDim2.fromOffset(90, 23)
+		pathLabel.Size = UDim2.new(1, -148, 0, 15)
+		pathLabel.Parent = rowBtn
+
+		local jumpHint = Instance.new("TextLabel")
+		jumpHint.Name = "JumpHint"
+		jumpHint.FontFace = Font.new(assets.interFont, Enum.FontWeight.Medium, Enum.FontStyle.Normal)
+		jumpHint.Text = "Jump ↵"
+		jumpHint.TextColor3 = Color3.fromRGB(255, 255, 255)
+		jumpHint.TextSize = 11
+		jumpHint.TextTransparency = 0.35
+		jumpHint.TextXAlignment = Enum.TextXAlignment.Right
+		jumpHint.AnchorPoint = Vector2.new(1, 0.5)
+		jumpHint.BackgroundTransparency = 1
+		jumpHint.BorderSizePixel = 0
+		jumpHint.Position = UDim2.new(1, -12, 0.5, 0)
+		jumpHint.Size = UDim2.fromOffset(48, 16)
+		jumpHint.Visible = false
+		jumpHint.Parent = rowBtn
+
+		local rowObj = {
+			button = rowBtn,
+			stroke = rowStroke,
+			badgeText = badgeText,
+			titleLabel = titleLabel,
+			pathLabel = pathLabel,
+			jumpHint = jumpHint,
+			index = index,
+		}
+
+		rowBtn.MouseEnter:Connect(function()
+			if selectedMatchIndex ~= index then
+				selectedMatchIndex = index
+				updateRowSelectionVisuals()
+			end
+		end)
+
+		rowBtn.MouseButton1Click:Connect(function()
+			local matched = currentMatches[index]
+			if matched then
+				jumpToSearchEntry(matched)
+			end
+		end)
+
+		searchPool[index] = rowObj
+		return rowObj
+	end
+
+	local function refreshSearchResults(rawQuery)
+		local query = sanitizeSearchText(rawQuery):lower()
+		table.clear(currentMatches)
+
+		local totalVisible = 0
+		local scored = {}
+
+		if query == "" then
+			local seenRecent = {}
+			local hasVisibleRecent = false
+			for i = 1, #recentEntries do
+				local entry = recentEntries[i]
+				if entry and isSearchEntryAvailable(entry) then
+					seenRecent[entry] = true
+					hasVisibleRecent = true
+					table.insert(currentMatches, entry)
+					if #currentMatches >= MAX_SEARCH_RESULTS then break end
+				end
+			end
+
+			local fallbackEntries = {}
+			for i = 1, #searchEntries do
+				local entry = searchEntries[i]
+				if isSearchEntryAvailable(entry) then
+					totalVisible += 1
+					if not seenRecent[entry] then
+						if (KIND_PRIORITY[entry.kind] or 0) >= 6 then
+							if #currentMatches < MAX_SEARCH_RESULTS then
+								table.insert(currentMatches, entry)
+							end
+						elseif #fallbackEntries < MAX_SEARCH_RESULTS then
+							table.insert(fallbackEntries, entry)
+						end
+					end
+				end
+			end
+
+			if #currentMatches < MAX_SEARCH_RESULTS then
+				for i = 1, #fallbackEntries do
+					table.insert(currentMatches, fallbackEntries[i])
+					if #currentMatches >= MAX_SEARCH_RESULTS then break end
+				end
+			end
+
+			searchStatusLabel.Text = hasVisibleRecent
+				and string.format("Recent & Quick Access  •  %d features", totalVisible)
+				or string.format("Quick Access  •  %d features", totalVisible)
+		else
+			local tokens = {}
+			for tok in query:gmatch("%S+") do
+				table.insert(tokens, tok)
+				if #tokens >= 6 then break end
+			end
+			local tokenCount = #tokens
+
+			for i = 1, #searchEntries do
+				local entry = searchEntries[i]
+				if isSearchEntryAvailable(entry) then
+					local hLower = entry.headerRef and entry.headerRef.lower or ""
+					local score = 0
+					local matchedAll = true
+
+					if tokenCount == 1 then
+						local tok = tokens[1]
+						local p = string.find(entry.lowerName, tok, 1, true)
+						if p then
+							score = 120 + (p == 1 and 60 or 0)
+							if p > 1 and entry.lowerName:sub(p - 1, p - 1):match("[%s%p]") then
+								score += 25
+							end
+						elseif entry.lowerTab ~= "" and string.find(entry.lowerTab, tok, 1, true) then
+							score = 55
+						elseif hLower ~= "" and string.find(hLower, tok, 1, true) then
+							score = 50
+						elseif entry.lowerExtra ~= "" and string.find(entry.lowerExtra, tok, 1, true) then
+							score = 35
+						else
+							matchedAll = false
+						end
+					else
+						for t = 1, tokenCount do
+							local tok = tokens[t]
+							if string.find(entry.lowerName, tok, 1, true) then
+								score += 35
+							elseif hLower ~= "" and string.find(hLower, tok, 1, true) then
+								score += 18
+							elseif entry.lowerTab ~= "" and string.find(entry.lowerTab, tok, 1, true) then
+								score += 16
+							elseif entry.lowerExtra ~= "" and string.find(entry.lowerExtra, tok, 1, true) then
+								score += 10
+							else
+								matchedAll = false
+								break
+							end
+						end
+					end
+
+					if matchedAll then
+						totalVisible += 1
+						score += (KIND_PRIORITY[entry.kind] or 0)
+						table.insert(scored, { entry = entry, score = score })
+					end
+				end
+			end
+
+			table.sort(scored, function(a, b)
+				if a.score ~= b.score then
+					return a.score > b.score
+				end
+				return a.entry.order < b.entry.order
+			end)
+
+			local limit = math.min(#scored, MAX_SEARCH_RESULTS)
+			for i = 1, limit do
+				currentMatches[i] = scored[i].entry
+			end
+
+			if totalVisible == 0 then
+				searchStatusLabel.Text = "No matching features"
+			elseif totalVisible > MAX_SEARCH_RESULTS then
+				searchStatusLabel.Text = string.format("Top %d of %d matches", MAX_SEARCH_RESULTS, totalVisible)
+			else
+				searchStatusLabel.Text = string.format("%d %s found", totalVisible, totalVisible == 1 and "match" or "matches")
+			end
+		end
+
+		local shownCount = #currentMatches
+		for i = 1, shownCount do
+			local entry = currentMatches[i]
+			local row = getOrCreateSearchRow(i)
+			row.titleLabel.Text = entry.name
+			row.badgeText.Text = entry.kind
+			row.badgeText.TextColor3 = KIND_ACCENT[entry.kind] or Color3.fromRGB(220, 220, 220)
+
+			local headerName = entry.headerRef and entry.headerRef.name or ""
+			if entry.kind == "Tab" then
+				row.pathLabel.Text = "Tab"
+			elseif entry.kind == "Header" then
+				row.pathLabel.Text = (entry.tabName ~= "" and entry.tabName or "Tab") .. "  ›  Section Header"
+			elseif headerName ~= "" and entry.tabName ~= "" then
+				row.pathLabel.Text = entry.tabName .. "  ›  " .. headerName
+			else
+				row.pathLabel.Text = entry.tabName ~= "" and entry.tabName or "General"
+			end
+
+			row.button.Visible = true
+		end
+
+		for i = shownCount + 1, #searchPool do
+			searchPool[i].button.Visible = false
+		end
+
+		searchEmptyLabel.Visible = (shownCount == 0)
+		selectedMatchIndex = (shownCount > 0) and 1 or 0
+		searchResultsScroll.CanvasPosition = Vector2.new(0, 0)
+		updateRowSelectionVisuals()
+	end
+
+	openSearchPalette = function()
+		if searchUnloaded then return end
+		if not windowState then
+			WindowFunctions:SetState(true)
+		end
+
+		searchOpen = true
+		searchNeedsRefresh = false
+		searchCanvas.Visible = true
+		searchBackdrop.BackgroundTransparency = 1
+		searchModalScale.Scale = 0.96
+		searchClearBtn.Visible = searchInputBox.Text ~= ""
+		refreshSearchResults(searchInputBox.Text)
+
+		Tween(searchBackdrop, TweenInfo.new(0.14, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out), {
+			BackgroundTransparency = 0.45
+		}):Play()
+		Tween(searchModalScale, TweenInfo.new(0.14, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out), {
+			Scale = 1
+		}):Play()
+
+		task.defer(function()
+			if searchOpen and not searchUnloaded then
+				searchInputBox:CaptureFocus()
+				local len = #searchInputBox.Text
+				if len > 0 then
+					searchInputBox.SelectionStart = 1
+					searchInputBox.CursorPosition = len + 1
+				else
+					searchInputBox.CursorPosition = 1
+				end
+			end
+		end)
+	end
+
+	closeSearchPalette = function(skipFocusRelease)
+		if not searchOpen then return end
+		searchOpen = false
+		searchNeedsRefresh = false
+		searchDebounceToken += 1
+
+		if not skipFocusRelease and searchInputBox:IsFocused() then
+			searchInputBox:ReleaseFocus()
+		end
+
+		searchCanvas.Visible = false
+	end
+
+	registerSearchEntry = function(opts)
+		if opts.name == nil and opts.extra == nil then return nil end
+
+		local entry = {
+			kind = opts.kind or "Feature",
+			rawName = opts.name,
+			rawExtra = opts.extra,
+			rawTab = opts.tabName,
+			name = "",
+			lowerName = "",
+			lowerExtra = "",
+			tabName = "",
+			lowerTab = "",
+			dirty = true,
+			tabDirty = true,
+			headerRef = opts.headerRef,
+			instance = opts.instance,
+			section = opts.section,
+			tabSwitcher = opts.tabSwitcher,
+			tabContent = opts.tabContent,
+			tabSelectFn = opts.tabSelectFn,
+			scrollingFrame = opts.scrollingFrame,
+			order = #searchEntries + 1,
+		}
+
+		function entry:UpdateText(newName, newExtra)
+			if newName ~= nil then
+				self.rawName = newName
+			end
+			if newExtra ~= nil then
+				self.rawExtra = newExtra
+			end
+			self.dirty = true
+		end
+
+		table.insert(searchEntries, entry)
+		return entry
+	end
+
+	searchBackdrop.MouseButton1Click:Connect(function()
+		closeSearchPalette()
+	end)
+	searchEscBtn.MouseButton1Click:Connect(function()
+		closeSearchPalette()
+	end)
+	searchClearBtn.MouseButton1Click:Connect(function()
+		searchInputBox.Text = ""
+		searchClearBtn.Visible = false
+		searchNeedsRefresh = false
+		searchDebounceToken += 1
+		refreshSearchResults("")
+		searchInputBox:CaptureFocus()
+	end)
+
+	searchInputBox:GetPropertyChangedSignal("Text"):Connect(function()
+		searchClearBtn.Visible = (searchInputBox.Text ~= "")
+		if not searchOpen then return end
+		searchNeedsRefresh = true
+		searchDebounceToken += 1
+		local myToken = searchDebounceToken
+		local txt = searchInputBox.Text
+		task.delay(0.035, function()
+			if myToken == searchDebounceToken and searchOpen and not searchUnloaded then
+				searchNeedsRefresh = false
+				refreshSearchResults(txt)
+			end
+		end)
+	end)
+
+	searchInputBox.FocusLost:Connect(function(enterPressed)
+		if enterPressed and searchOpen and not searchUnloaded then
+			if searchNeedsRefresh then
+				searchNeedsRefresh = false
+				searchDebounceToken += 1
+				refreshSearchResults(searchInputBox.Text)
+			end
+			local targetEntry = currentMatches[selectedMatchIndex] or currentMatches[1]
+			if targetEntry then
+				jumpToSearchEntry(targetEntry)
+			end
+		end
+	end)
+
+	local searchInputConn = UserInputService.InputBegan:Connect(function(input, gameProcessedEvent)
+		if searchUnloaded or unloaded then return end
+
+		if searchOpen then
+			if input.KeyCode == Enum.KeyCode.Escape then
+				closeSearchPalette()
+				return
+			elseif input.KeyCode == Enum.KeyCode.Down then
+				if #currentMatches > 0 then
+					selectedMatchIndex = (selectedMatchIndex % #currentMatches) + 1
+					updateRowSelectionVisuals()
+				end
+				return
+			elseif input.KeyCode == Enum.KeyCode.Up then
+				if #currentMatches > 0 then
+					selectedMatchIndex = ((selectedMatchIndex - 2) % #currentMatches) + 1
+					updateRowSelectionVisuals()
+				end
+				return
+			elseif (input.KeyCode == Enum.KeyCode.Return or input.KeyCode == Enum.KeyCode.KeypadEnter) and not searchInputBox:IsFocused() then
+				if searchNeedsRefresh then
+					searchNeedsRefresh = false
+					searchDebounceToken += 1
+					refreshSearchResults(searchInputBox.Text)
+				end
+				local targetEntry = currentMatches[selectedMatchIndex] or currentMatches[1]
+				if targetEntry then
+					jumpToSearchEntry(targetEntry)
+				end
+				return
+			end
+		end
+
+		if input.KeyCode == Enum.KeyCode.K and (UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) or UserInputService:IsKeyDown(Enum.KeyCode.RightControl)) then
+			local focused = UserInputService:GetFocusedTextBox()
+			if focused and focused ~= searchInputBox then
+				return
+			end
+			if gameProcessedEvent and focused ~= searchInputBox then
+				return
+			end
+			if not windowState or not base.Visible then
+				return
+			end
+			if UserInputService:IsKeyDown(MenuKeybind) then
+				suppressMenuKeybindOnce = true
+			end
+			if searchOpen then
+				closeSearchPalette()
+			else
+				openSearchPalette()
+			end
+		end
+	end)
+
+	cleanupSearchSystem = function()
+		searchUnloaded = true
+		searchOpen = false
+		searchDebounceToken += 1
+		searchJumpToken += 1
+		stopHighlightEffect()
+		if searchInputConn then
+			searchInputConn:Disconnect()
+			searchInputConn = nil
+		end
+	end
+
+	macLib.Destroying:Connect(cleanupSearchSystem)
+
 	base.Parent = macLib
 
 	function WindowFunctions:UpdateTitle(NewTitle)
@@ -1387,6 +2565,18 @@ function MacLib:Window(Settings)
 
 		function SectionFunctions:Tab(Settings)
 			local TabFunctions = {Settings = Settings}
+			local tabSearchMeta = {
+				name = Settings.Name,
+				selectFn = nil,
+				tabContent = nil,
+				scrollingFrame = nil,
+				tabSwitcher = nil,
+			}
+			local function selectThisTab()
+				if tabSearchMeta.selectFn then
+					tabSearchMeta.selectFn()
+				end
+			end
 			local tabSwitcher = Instance.new("TextButton")
 			tabSwitcher.Name = "TabSwitcher"
 			tabSwitcher.FontFace = Font.new("rbxasset://fonts/families/SourceSansPro.json")
@@ -1557,9 +2747,13 @@ function MacLib:Window(Settings)
 			right.Parent = elementsScrolling
 
 			elementsScrolling.Parent = elements1
+			tabSearchMeta.tabSwitcher = tabSwitcher
+			tabSearchMeta.tabContent = elements1
+			tabSearchMeta.scrollingFrame = elementsScrolling
 
 			function TabFunctions:Section(Settings)
 				local SectionFunctions = {}
+				local currentHeaderRef = makeSearchHeaderRef(Settings and Settings.Name)
 				local section = Instance.new("Frame")
 				section.Name = "Section"
 				section.AutomaticSize = Enum.AutomaticSize.Y
@@ -1677,9 +2871,25 @@ function MacLib:Window(Settings)
 						ChangeState("Idle")
 					end)
 
+					local buttonSearchEntry = registerSearchEntry({
+						kind = "Button",
+						name = ButtonFunctions.Settings.Name,
+						tabName = tabSearchMeta.name,
+						headerRef = currentHeaderRef,
+						instance = button,
+						section = section,
+						tabSwitcher = tabSwitcher,
+						tabContent = elements1,
+						tabSelectFn = selectThisTab,
+						scrollingFrame = elementsScrolling,
+					})
+
 					buttonInteract.MouseButton1Click:Connect(Callback)
 					function ButtonFunctions:UpdateName(Name)
 						buttonInteract.Text = Name
+						if buttonSearchEntry then
+							buttonSearchEntry:UpdateText(Name)
+						end
 					end
 					function ButtonFunctions:SetVisibility(State)
 						button.Visible = State
@@ -1817,8 +3027,24 @@ function MacLib:Window(Settings)
 					function ToggleFunctions:GetState()
 						return togglebool
 					end
+					local toggleSearchEntry = registerSearchEntry({
+						kind = "Toggle",
+						name = ToggleFunctions.Settings.Name,
+						tabName = tabSearchMeta.name,
+						headerRef = currentHeaderRef,
+						instance = toggle,
+						section = section,
+						tabSwitcher = tabSwitcher,
+						tabContent = elements1,
+						tabSelectFn = selectThisTab,
+						scrollingFrame = elementsScrolling,
+					})
+
 					function ToggleFunctions:UpdateName(Name)
 						toggleName.Text = Name
+						if toggleSearchEntry then
+							toggleSearchEntry:UpdateText(Name)
+						end
 					end
 					function ToggleFunctions:SetVisibility(State)
 						toggle.Visible = State
@@ -2072,8 +3298,26 @@ function MacLib:Window(Settings)
 					sliderName:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateSliderBarSize)
 					section:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateSliderBarSize)
 
+					local sliderSearchEntry = registerSearchEntry({
+						kind = "Slider",
+						name = SliderFunctions.Settings.Name,
+						tabName = tabSearchMeta.name,
+						headerRef = currentHeaderRef,
+						instance = slider,
+						section = section,
+						tabSwitcher = tabSwitcher,
+						tabContent = elements1,
+						tabSelectFn = selectThisTab,
+						scrollingFrame = elementsScrolling,
+					})
+
 					function SliderFunctions:UpdateName(Name)
-						sliderName = Name
+						if typeof(sliderName) == "Instance" then
+							sliderName.Text = Name
+						end
+						if sliderSearchEntry then
+							sliderSearchEntry:UpdateText(Name)
+						end
 					end
 					function SliderFunctions:SetVisibility(State)
 						slider.Visible = State
@@ -2238,8 +3482,24 @@ function MacLib:Window(Settings)
 						InputFunctions.Text = InputBox.Text
 					end)
 
+					local inputSearchEntry = registerSearchEntry({
+						kind = "Input",
+						name = InputFunctions.Settings.Name,
+						tabName = tabSearchMeta.name,
+						headerRef = currentHeaderRef,
+						instance = input,
+						section = section,
+						tabSwitcher = tabSwitcher,
+						tabContent = elements1,
+						tabSelectFn = selectThisTab,
+						scrollingFrame = elementsScrolling,
+					})
+
 					function InputFunctions:UpdateName(Name)
 						inputName.Text = Name
+						if inputSearchEntry then
+							inputSearchEntry:UpdateText(Name)
+						end
 					end
 					function InputFunctions:SetVisibility(State)
 						input.Visible = State
@@ -2395,6 +3655,7 @@ function MacLib:Window(Settings)
 								Event:Disconnect()
 							end)
 						else
+							if searchOpen then return end
 							if not reset and (inp.KeyCode == binded or inp.UserInputType == binded) then
 								if KeybindFunctions.Settings.Callback then
 									KeybindFunctions.Settings.Callback(binded)
@@ -2432,8 +3693,26 @@ function MacLib:Window(Settings)
 						return binded
 					end
 
+					local keybindSearchEntry = registerSearchEntry({
+						kind = "Keybind",
+						name = KeybindFunctions.Settings.Name,
+						tabName = tabSearchMeta.name,
+						headerRef = currentHeaderRef,
+						instance = keybind,
+						section = section,
+						tabSwitcher = tabSwitcher,
+						tabContent = elements1,
+						tabSelectFn = selectThisTab,
+						scrollingFrame = elementsScrolling,
+					})
+
 					function KeybindFunctions:UpdateName(Name)
-						keybindName = Name
+						if typeof(keybindName) == "Instance" then
+							keybindName.Text = Name
+						end
+						if keybindSearchEntry then
+							keybindSearchEntry:UpdateText(Name)
+						end
 					end
 
 					function KeybindFunctions:SetVisibility(State)
@@ -2907,8 +4186,24 @@ function MacLib:Window(Settings)
 						end
 					end
 
+					local dropdownSearchEntry = registerSearchEntry({
+						kind = "Dropdown",
+						name = DropdownFunctions.Settings.Name,
+						tabName = tabSearchMeta.name,
+						headerRef = currentHeaderRef,
+						instance = dropdown,
+						section = section,
+						tabSwitcher = tabSwitcher,
+						tabContent = elements1,
+						tabSelectFn = selectThisTab,
+						scrollingFrame = elementsScrolling,
+					})
+
 					function DropdownFunctions:UpdateName(New)
 						dropdownName.Text = New
+						if dropdownSearchEntry then
+							dropdownSearchEntry:UpdateText(New)
+						end
 					end
 					function DropdownFunctions:SetVisibility(State)
 						dropdown.Visible = State
@@ -4258,8 +5553,24 @@ function MacLib:Window(Settings)
 
 					updateFromSettings()
 
+					local colorpickerSearchEntry = registerSearchEntry({
+						kind = "Colorpicker",
+						name = Settings.Name,
+						tabName = tabSearchMeta.name,
+						headerRef = currentHeaderRef,
+						instance = colorpicker,
+						section = section,
+						tabSwitcher = tabSwitcher,
+						tabContent = elements1,
+						tabSelectFn = selectThisTab,
+						scrollingFrame = elementsScrolling,
+					})
+
 					function ColorpickerFunctions:UpdateName(New)
 						colorpickerName.Text = New
+						if colorpickerSearchEntry then
+							colorpickerSearchEntry:UpdateText(New)
+						end
 					end
 					function ColorpickerFunctions:SetVisibility(State)
 						colorpicker.Visible = State
@@ -4347,8 +5658,28 @@ function MacLib:Window(Settings)
 					headerText.Size = UDim2.fromScale(1, 0)
 					headerText.Parent = header
 
+					local myHeaderRef = makeSearchHeaderRef(HeaderFunctions.Settings.Text or HeaderFunctions.Settings.Name)
+					currentHeaderRef = myHeaderRef
+					local headerSearchEntry = registerSearchEntry({
+						kind = "Header",
+						name = HeaderFunctions.Settings.Text or HeaderFunctions.Settings.Name,
+						tabName = tabSearchMeta.name,
+						headerRef = myHeaderRef,
+						instance = header,
+						section = section,
+						tabSwitcher = tabSwitcher,
+						tabContent = elements1,
+						tabSelectFn = selectThisTab,
+						scrollingFrame = elementsScrolling,
+					})
+
 					function HeaderFunctions:UpdateName(New)
 						headerText.Text = New
+						myHeaderRef.raw = New
+						myHeaderRef.dirty = true
+						if headerSearchEntry then
+							headerSearchEntry:UpdateText(New)
+						end
 					end
 					function HeaderFunctions:SetVisibility(State)
 						header.Visible = State
@@ -4391,8 +5722,24 @@ function MacLib:Window(Settings)
 					labelText.Size = UDim2.fromScale(1, 1)
 					labelText.Parent = label
 
+					local labelSearchEntry = registerSearchEntry({
+						kind = "Label",
+						name = LabelFunctions.Settings.Text or LabelFunctions.Settings.Name,
+						tabName = tabSearchMeta.name,
+						headerRef = currentHeaderRef,
+						instance = label,
+						section = section,
+						tabSwitcher = tabSwitcher,
+						tabContent = elements1,
+						tabSelectFn = selectThisTab,
+						scrollingFrame = elementsScrolling,
+					})
+
 					function LabelFunctions:UpdateName(New)
 						labelText.Text = New
+						if labelSearchEntry then
+							labelSearchEntry:UpdateText(New)
+						end
 					end
 					function LabelFunctions:SetVisibility(State)
 						label.Visible = State
@@ -4435,8 +5782,24 @@ function MacLib:Window(Settings)
 					subLabelText.Size = UDim2.fromScale(1, 1)
 					subLabelText.Parent = subLabel
 
+					local subLabelSearchEntry = registerSearchEntry({
+						kind = "SubLabel",
+						name = SubLabelFunctions.Settings.Text or SubLabelFunctions.Settings.Name,
+						tabName = tabSearchMeta.name,
+						headerRef = currentHeaderRef,
+						instance = subLabel,
+						section = section,
+						tabSwitcher = tabSwitcher,
+						tabContent = elements1,
+						tabSelectFn = selectThisTab,
+						scrollingFrame = elementsScrolling,
+					})
+
 					function SubLabelFunctions:UpdateName(New)
 						subLabelText.Text = New
+						if subLabelSearchEntry then
+							subLabelSearchEntry:UpdateText(New)
+						end
 					end
 					function SubLabelFunctions:SetVisibility(State)
 						subLabel.Visible = State
@@ -4508,11 +5871,34 @@ function MacLib:Window(Settings)
 					paragraphBody.Size = UDim2.fromScale(1, 0)
 					paragraphBody.Parent = paragraph
 
+					local paragraphTitle = (ParagraphFunctions.Settings.Header and ParagraphFunctions.Settings.Header ~= "")
+						and ParagraphFunctions.Settings.Header
+						or ParagraphFunctions.Settings.Body
+					local paragraphSearchEntry = registerSearchEntry({
+						kind = "Paragraph",
+						name = paragraphTitle,
+						extra = ParagraphFunctions.Settings.Body,
+						tabName = tabSearchMeta.name,
+						headerRef = currentHeaderRef,
+						instance = paragraph,
+						section = section,
+						tabSwitcher = tabSwitcher,
+						tabContent = elements1,
+						tabSelectFn = selectThisTab,
+						scrollingFrame = elementsScrolling,
+					})
+
 					function ParagraphFunctions:UpdateHeader(New)
 						paragraphHeader.Text = New
+						if paragraphSearchEntry then
+							paragraphSearchEntry:UpdateText(New, paragraphBody.Text)
+						end
 					end
 					function ParagraphFunctions:UpdateBody(New)
 						paragraphBody.Text = New
+						if paragraphSearchEntry then
+							paragraphSearchEntry:UpdateText(paragraphHeader.Text ~= "" and paragraphHeader.Text or New, New)
+						end
 					end
 					function ParagraphFunctions:SetVisibility(State)
 						paragraph.Visible = State
@@ -4636,6 +6022,17 @@ function MacLib:Window(Settings)
 			function TabFunctions:Select()
 				SelectCurrentTab()
 			end
+
+			tabSearchMeta.selectFn = SelectCurrentTab
+			registerSearchEntry({
+				kind = "Tab",
+				name = Settings.Name,
+				tabName = Settings.Name,
+				tabSwitcher = tabSwitcher,
+				tabContent = elements1,
+				tabSelectFn = SelectCurrentTab,
+				scrollingFrame = elementsScrolling,
+			})
 
 			function TabFunctions:InsertConfigSection(Side)
 				local configSection = TabFunctions:Section({ Side = "Left" })
@@ -4991,6 +6388,9 @@ function MacLib:Window(Settings)
 	end
 
 	function WindowFunctions:Dialog(Settings)
+		if closeSearchPalette then
+			closeSearchPalette()
+		end
 		local DialogFunctions = {}
 
 		local dialogCanvas = Instance.new("CanvasGroup")
@@ -5259,6 +6659,9 @@ function MacLib:Window(Settings)
 	function WindowFunctions:SetState(State)
 		windowState = State
 		base.Visible = State
+		if not State and closeSearchPalette then
+			closeSearchPalette()
+		end
 	end
 
 	function WindowFunctions:GetState()
@@ -5268,6 +6671,9 @@ function MacLib:Window(Settings)
 	local onUnloadCallback
 
 	function WindowFunctions:Unload()
+		if cleanupSearchSystem then
+			cleanupSearchSystem()
+		end
 		if onUnloadCallback then
 			onUnloadCallback()  
 		end
@@ -5278,8 +6684,6 @@ function MacLib:Window(Settings)
 	function WindowFunctions.onUnloaded(callback)
 		onUnloadCallback = callback
 	end
-
-	local MenuKeybind = Settings.Keybind or Enum.KeyCode.RightControl
 
 	local function ToggleMenu()
 		local state = not WindowFunctions:GetState()
@@ -5292,8 +6696,13 @@ function MacLib:Window(Settings)
 	end
 
 	UserInputService.InputEnded:Connect(function(inp, gpe)
-		if gpe then return end
+		if unloaded or searchUnloaded then return end
 		if inp.KeyCode == MenuKeybind then
+			if suppressMenuKeybindOnce then
+				suppressMenuKeybindOnce = false
+				return
+			end
+			if gpe then return end
 			ToggleMenu()
 		end
 	end)
