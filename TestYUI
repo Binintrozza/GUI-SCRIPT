@@ -121,6 +121,9 @@ function MacLib:Window(Settings)
 	local closeSearchPalette
 	local registerSearchEntry
 	local cleanupSearchSystem
+	local searchOpen = false
+	local suppressMenuKeybindOnce = false
+	local MenuKeybind = Settings.Keybind or Enum.KeyCode.RightControl
 
 	local baseUICorner = Instance.new("UICorner")
 	baseUICorner.Name = "BaseUICorner"
@@ -948,6 +951,7 @@ function MacLib:Window(Settings)
 	end
 
 	local function onDragStart(input)
+		if searchOpen then return end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			dragging_ = true
 			dragStart = input.Position
@@ -1082,8 +1086,8 @@ function MacLib:Window(Settings)
 	local searchPool = {}
 	local currentMatches = {}
 	local selectedMatchIndex = 0
-	local searchOpen = false
 	local searchUnloaded = false
+	local searchNeedsRefresh = false
 	local searchDebounceToken = 0
 	local searchJumpToken = 0
 	local searchHighlightConn = nil
@@ -1129,11 +1133,43 @@ function MacLib:Window(Settings)
 	end
 
 	local function makeSearchHeaderRef(text)
-		local clean = sanitizeSearchText(text)
 		return {
-			name = clean,
-			lower = clean:lower(),
+			raw = text,
+			name = "",
+			lower = "",
+			dirty = true,
 		}
+	end
+
+	local function syncHeaderRef(hRef)
+		if hRef and hRef.dirty then
+			local clean = sanitizeSearchText(hRef.raw)
+			hRef.name = clean
+			hRef.lower = clean:lower()
+			hRef.dirty = false
+		end
+	end
+
+	local function syncSearchEntry(entry)
+		if entry.dirty then
+			local cleanName = sanitizeSearchText(entry.rawName)
+			if cleanName ~= "" or entry.name == "" then
+				entry.name = cleanName
+				entry.lowerName = cleanName:lower()
+			end
+			local cleanExtra = sanitizeSearchText(entry.rawExtra)
+			entry.lowerExtra = cleanExtra:lower()
+			if entry.tabDirty then
+				local cleanTab = sanitizeSearchText(entry.rawTab)
+				entry.tabName = cleanTab
+				entry.lowerTab = cleanTab:lower()
+				entry.tabDirty = false
+			end
+			entry.dirty = false
+		end
+		if entry.headerRef and entry.headerRef.dirty then
+			syncHeaderRef(entry.headerRef)
+		end
 	end
 
 	local highlightClip = Instance.new("Frame")
@@ -1232,12 +1268,11 @@ function MacLib:Window(Settings)
 		end)
 	end
 
-	local searchCanvas = Instance.new("CanvasGroup")
+	local searchCanvas = Instance.new("Frame")
 	searchCanvas.Name = "SearchCanvas"
 	searchCanvas.BackgroundTransparency = 1
 	searchCanvas.BorderSizePixel = 0
 	searchCanvas.Size = UDim2.fromScale(1, 1)
-	searchCanvas.GroupTransparency = 1
 	searchCanvas.Visible = false
 	searchCanvas.ZIndex = 20
 	searchCanvas.Parent = base
@@ -1480,7 +1515,8 @@ function MacLib:Window(Settings)
 		if entry.instance and (not entry.instance.Parent or not entry.instance.Visible) then
 			return false
 		end
-		return true
+		syncSearchEntry(entry)
+		return entry.name ~= ""
 	end
 
 	local function updateRowSelectionVisuals()
@@ -1512,7 +1548,7 @@ function MacLib:Window(Settings)
 	local function jumpToSearchEntry(entry)
 		if not entry or searchUnloaded then return end
 		if closeSearchPalette then
-			closeSearchPalette(true)
+			closeSearchPalette()
 		end
 
 		for i = #recentEntries, 1, -1 do
@@ -1527,6 +1563,18 @@ function MacLib:Window(Settings)
 
 		if entry.tabSelectFn then
 			entry.tabSelectFn()
+		end
+		if entry.tabSwitcher and entry.tabSwitcher.Parent and tabSwitchersScrollingFrame and tabSwitchersScrollingFrame.Parent then
+			local tsPos = tabSwitchersScrollingFrame.CanvasPosition.Y
+			local tsViewH = tabSwitchersScrollingFrame.AbsoluteSize.Y
+			local swTop = tsPos + (entry.tabSwitcher.AbsolutePosition.Y - tabSwitchersScrollingFrame.AbsolutePosition.Y)
+			local swH = entry.tabSwitcher.AbsoluteSize.Y
+			local tsMax = math.max(0, tabSwitchersScrollingFrame.AbsoluteCanvasSize.Y - tsViewH)
+			if swTop < tsPos then
+				tabSwitchersScrollingFrame.CanvasPosition = Vector2.new(0, math.clamp(swTop - 6, 0, tsMax))
+			elseif swTop + swH > tsPos + tsViewH then
+				tabSwitchersScrollingFrame.CanvasPosition = Vector2.new(0, math.clamp(swTop + swH - tsViewH + 6, 0, tsMax))
+			end
 		end
 
 		searchJumpToken += 1
@@ -1704,26 +1752,42 @@ function MacLib:Window(Settings)
 
 		if query == "" then
 			local seenRecent = {}
+			local hasVisibleRecent = false
 			for i = 1, #recentEntries do
 				local entry = recentEntries[i]
 				if entry and isSearchEntryAvailable(entry) then
 					seenRecent[entry] = true
+					hasVisibleRecent = true
 					table.insert(currentMatches, entry)
 					if #currentMatches >= MAX_SEARCH_RESULTS then break end
 				end
 			end
 
+			local fallbackEntries = {}
 			for i = 1, #searchEntries do
 				local entry = searchEntries[i]
 				if isSearchEntryAvailable(entry) then
 					totalVisible += 1
-					if not seenRecent[entry] and #currentMatches < MAX_SEARCH_RESULTS then
-						table.insert(currentMatches, entry)
+					if not seenRecent[entry] then
+						if (KIND_PRIORITY[entry.kind] or 0) >= 6 then
+							if #currentMatches < MAX_SEARCH_RESULTS then
+								table.insert(currentMatches, entry)
+							end
+						elseif #fallbackEntries < MAX_SEARCH_RESULTS then
+							table.insert(fallbackEntries, entry)
+						end
 					end
 				end
 			end
 
-			searchStatusLabel.Text = (#recentEntries > 0)
+			if #currentMatches < MAX_SEARCH_RESULTS then
+				for i = 1, #fallbackEntries do
+					table.insert(currentMatches, fallbackEntries[i])
+					if #currentMatches >= MAX_SEARCH_RESULTS then break end
+				end
+			end
+
+			searchStatusLabel.Text = hasVisibleRecent
 				and string.format("Recent & Quick Access  •  %d features", totalVisible)
 				or string.format("Quick Access  •  %d features", totalVisible)
 		else
@@ -1844,22 +1908,30 @@ function MacLib:Window(Settings)
 		end
 
 		searchOpen = true
+		searchNeedsRefresh = false
 		searchCanvas.Visible = true
+		searchBackdrop.BackgroundTransparency = 1
+		searchModalScale.Scale = 0.96
 		searchClearBtn.Visible = searchInputBox.Text ~= ""
 		refreshSearchResults(searchInputBox.Text)
 
-		Tween(searchCanvas, TweenInfo.new(0.16, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out), {
-			GroupTransparency = 0
+		Tween(searchBackdrop, TweenInfo.new(0.14, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out), {
+			BackgroundTransparency = 0.45
 		}):Play()
-		Tween(searchModalScale, TweenInfo.new(0.16, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out), {
+		Tween(searchModalScale, TweenInfo.new(0.14, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out), {
 			Scale = 1
 		}):Play()
 
 		task.defer(function()
 			if searchOpen and not searchUnloaded then
 				searchInputBox:CaptureFocus()
-				searchInputBox.SelectionStart = 1
-				searchInputBox.CursorPosition = #searchInputBox.Text + 1
+				local len = #searchInputBox.Text
+				if len > 0 then
+					searchInputBox.SelectionStart = 1
+					searchInputBox.CursorPosition = len + 1
+				else
+					searchInputBox.CursorPosition = 1
+				end
 			end
 		end)
 	end
@@ -1867,40 +1939,31 @@ function MacLib:Window(Settings)
 	closeSearchPalette = function(skipFocusRelease)
 		if not searchOpen then return end
 		searchOpen = false
+		searchNeedsRefresh = false
 		searchDebounceToken += 1
 
 		if not skipFocusRelease and searchInputBox:IsFocused() then
 			searchInputBox:ReleaseFocus()
 		end
 
-		local outTween = Tween(searchCanvas, TweenInfo.new(0.14, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out), {
-			GroupTransparency = 1
-		})
-		Tween(searchModalScale, TweenInfo.new(0.14, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out), {
-			Scale = 0.96
-		}):Play()
-		outTween:Play()
-
-		task.delay(0.15, function()
-			if not searchOpen and not searchUnloaded then
-				searchCanvas.Visible = false
-			end
-		end)
+		searchCanvas.Visible = false
 	end
 
 	registerSearchEntry = function(opts)
-		local cleanName = sanitizeSearchText(opts.name)
-		if cleanName == "" then return nil end
+		if opts.name == nil and opts.extra == nil then return nil end
 
-		local cleanExtra = sanitizeSearchText(opts.extra)
-		local cleanTab = sanitizeSearchText(opts.tabName)
 		local entry = {
 			kind = opts.kind or "Feature",
-			name = cleanName,
-			lowerName = cleanName:lower(),
-			lowerExtra = cleanExtra:lower(),
-			tabName = cleanTab,
-			lowerTab = cleanTab:lower(),
+			rawName = opts.name,
+			rawExtra = opts.extra,
+			rawTab = opts.tabName,
+			name = "",
+			lowerName = "",
+			lowerExtra = "",
+			tabName = "",
+			lowerTab = "",
+			dirty = true,
+			tabDirty = true,
 			headerRef = opts.headerRef,
 			instance = opts.instance,
 			section = opts.section,
@@ -1912,15 +1975,13 @@ function MacLib:Window(Settings)
 		}
 
 		function entry:UpdateText(newName, newExtra)
-			local updated = sanitizeSearchText(newName)
-			if updated ~= "" then
-				self.name = updated
-				self.lowerName = updated:lower()
+			if newName ~= nil then
+				self.rawName = newName
 			end
 			if newExtra ~= nil then
-				local updatedExtra = sanitizeSearchText(newExtra)
-				self.lowerExtra = updatedExtra:lower()
+				self.rawExtra = newExtra
 			end
+			self.dirty = true
 		end
 
 		table.insert(searchEntries, entry)
@@ -1936,6 +1997,8 @@ function MacLib:Window(Settings)
 	searchClearBtn.MouseButton1Click:Connect(function()
 		searchInputBox.Text = ""
 		searchClearBtn.Visible = false
+		searchNeedsRefresh = false
+		searchDebounceToken += 1
 		refreshSearchResults("")
 		searchInputBox:CaptureFocus()
 	end)
@@ -1943,11 +2006,13 @@ function MacLib:Window(Settings)
 	searchInputBox:GetPropertyChangedSignal("Text"):Connect(function()
 		searchClearBtn.Visible = (searchInputBox.Text ~= "")
 		if not searchOpen then return end
+		searchNeedsRefresh = true
 		searchDebounceToken += 1
 		local myToken = searchDebounceToken
 		local txt = searchInputBox.Text
 		task.delay(0.035, function()
 			if myToken == searchDebounceToken and searchOpen and not searchUnloaded then
+				searchNeedsRefresh = false
 				refreshSearchResults(txt)
 			end
 		end)
@@ -1955,6 +2020,11 @@ function MacLib:Window(Settings)
 
 	searchInputBox.FocusLost:Connect(function(enterPressed)
 		if enterPressed and searchOpen and not searchUnloaded then
+			if searchNeedsRefresh then
+				searchNeedsRefresh = false
+				searchDebounceToken += 1
+				refreshSearchResults(searchInputBox.Text)
+			end
 			local targetEntry = currentMatches[selectedMatchIndex] or currentMatches[1]
 			if targetEntry then
 				jumpToSearchEntry(targetEntry)
@@ -1981,6 +2051,17 @@ function MacLib:Window(Settings)
 					updateRowSelectionVisuals()
 				end
 				return
+			elseif (input.KeyCode == Enum.KeyCode.Return or input.KeyCode == Enum.KeyCode.KeypadEnter) and not searchInputBox:IsFocused() then
+				if searchNeedsRefresh then
+					searchNeedsRefresh = false
+					searchDebounceToken += 1
+					refreshSearchResults(searchInputBox.Text)
+				end
+				local targetEntry = currentMatches[selectedMatchIndex] or currentMatches[1]
+				if targetEntry then
+					jumpToSearchEntry(targetEntry)
+				end
+				return
 			end
 		end
 
@@ -1994,6 +2075,9 @@ function MacLib:Window(Settings)
 			end
 			if not windowState or not base.Visible then
 				return
+			end
+			if UserInputService:IsKeyDown(MenuKeybind) then
+				suppressMenuKeybindOnce = true
 			end
 			if searchOpen then
 				closeSearchPalette()
@@ -3571,6 +3655,7 @@ function MacLib:Window(Settings)
 								Event:Disconnect()
 							end)
 						else
+							if searchOpen then return end
 							if not reset and (inp.KeyCode == binded or inp.UserInputType == binded) then
 								if KeybindFunctions.Settings.Callback then
 									KeybindFunctions.Settings.Callback(binded)
@@ -5590,9 +5675,8 @@ function MacLib:Window(Settings)
 
 					function HeaderFunctions:UpdateName(New)
 						headerText.Text = New
-						local clean = sanitizeSearchText(New)
-						myHeaderRef.name = clean
-						myHeaderRef.lower = clean:lower()
+						myHeaderRef.raw = New
+						myHeaderRef.dirty = true
 						if headerSearchEntry then
 							headerSearchEntry:UpdateText(New)
 						end
@@ -6304,6 +6388,9 @@ function MacLib:Window(Settings)
 	end
 
 	function WindowFunctions:Dialog(Settings)
+		if closeSearchPalette then
+			closeSearchPalette()
+		end
 		local DialogFunctions = {}
 
 		local dialogCanvas = Instance.new("CanvasGroup")
@@ -6573,7 +6660,7 @@ function MacLib:Window(Settings)
 		windowState = State
 		base.Visible = State
 		if not State and closeSearchPalette then
-			closeSearchPalette(true)
+			closeSearchPalette()
 		end
 	end
 
@@ -6598,8 +6685,6 @@ function MacLib:Window(Settings)
 		onUnloadCallback = callback
 	end
 
-	local MenuKeybind = Settings.Keybind or Enum.KeyCode.RightControl
-
 	local function ToggleMenu()
 		local state = not WindowFunctions:GetState()
 		WindowFunctions:SetState(state)
@@ -6611,8 +6696,13 @@ function MacLib:Window(Settings)
 	end
 
 	UserInputService.InputEnded:Connect(function(inp, gpe)
-		if gpe then return end
+		if unloaded or searchUnloaded then return end
 		if inp.KeyCode == MenuKeybind then
+			if suppressMenuKeybindOnce then
+				suppressMenuKeybindOnce = false
+				return
+			end
+			if gpe then return end
 			ToggleMenu()
 		end
 	end)
