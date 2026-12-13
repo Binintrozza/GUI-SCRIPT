@@ -15,6 +15,7 @@
     - the search (Ctrl+K) covers every tab like YUI's, but opens under the search box
     - Window({ ToggleButton = true }) adds a draggable logo button, for phones
     - Notify ignores Scale; it sizes itself to the screen
+    - Notify({ Image = 18188883699 }) shows a picture beside the text: an asset id, "rbxassetid://..." or any image link Roblox accepts
 ]]
 
 local Lib = { Options = {}, Folder = "BonientHub", Version = "1.0" }
@@ -261,7 +262,7 @@ function Lib:Window(Settings)
 		info = info or {}
 		local Notification, closed = {}, false
 		if unloaded then
-			for _, name in ipairs({ "UpdateTitle", "UpdateDescription", "Resize", "Cancel" }) do Notification[name] = function() end end
+			for _, name in ipairs({ "UpdateTitle", "UpdateDescription", "UpdateImage", "Resize", "Cancel" }) do Notification[name] = function() end end
 			return Notification
 		end
 		local toast = New("TextButton", {
@@ -269,12 +270,21 @@ function Lib:Window(Settings)
 		})
 		Round(toast, CORNER.Card); Stroke(toast); Pad(toast, 18, 15)
 		New("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.Card, C.SkyMiddle) }, toast)
-		List(toast, 6)
-		local heading = Text(toast, info.Title or "Bonient Hub", 18, BOLD, C.White, { Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, LayoutOrder = 1 })
-		local body = Text(toast, info.Description or "", 15, REGULAR, C.Muted, { Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, LayoutOrder = 2 })
+		local picture, column = nil, toast
+		local function Asset(image) return tonumber(image) and "rbxassetid://" .. tostring(image) or tostring(image) end
+		if info.Image and info.Image ~= "" then -- the text moves into its own column beside the picture
+			List(toast, 14, { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center })
+			picture = New("ImageLabel", { LayoutOrder = 1, Size = UDim2.fromOffset(52, 52), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, Image = Asset(info.Image) }, toast)
+			Round(picture, CORNER.Control)
+			column = New("Frame", { LayoutOrder = 2, Size = UDim2.new(1, -66, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1 }, toast)
+		end
+		List(column, 6)
+		local heading = Text(column, info.Title or "Bonient Hub", 18, BOLD, C.White, { Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, LayoutOrder = 1 })
+		local body = Text(column, info.Description or "", 15, REGULAR, C.Muted, { Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, LayoutOrder = 2 })
 		local toastScale = New("UIScale", { Scale = 0.6 }, toast)
 		function Notification:UpdateTitle(text) heading.Text = text end
 		function Notification:UpdateDescription(text) body.Text = text end
+		function Notification:UpdateImage(image) if picture then picture.Image = Asset(image) end end
 		function Notification:Resize(x) toast.Size = UDim2.fromOffset(ToastWidth(x), 0) end
 		function Notification:Cancel()
 			if closed then return end
@@ -416,7 +426,7 @@ function Lib:Window(Settings)
 				for _, word in ipairs(words) do if not everything:find(word, 1, true) then return end end
 				local at = name:find(query, 1, true)
 				entry.score = name == query and 100 or at == 1 and 80 or at and (name:sub(at - 1, at - 1):match("%W") and 60 or 40) or 20
-				if entry.kind == "Text" then entry.score -= 45 end -- controls come before plain text
+				if entry.kind == "Text" then entry.score = entry.score - 45 end -- controls come before plain text
 			end
 			entry.order = #matches
 			table.insert(matches, entry)
@@ -525,7 +535,7 @@ function Lib:Window(Settings)
 
 				-- one row per element
 				local function Item(api, name, flag, height, kind)
-					order += 1
+					order = order + 1
 					local row = New("Frame", { LayoutOrder = order, Size = UDim2.new(1, 0, 0, height or 0), AutomaticSize = height and Enum.AutomaticSize.None or Enum.AutomaticSize.Y, BackgroundTransparency = 1 }, frame)
 					local item = { frame = row, name = name, visible = true, kind = kind or api.Class or "Text", header = section.header }
 					table.insert(section.items, item)
@@ -787,7 +797,7 @@ function Lib:Window(Settings)
 								local query, count = box.Text:lower():match("^%s*(.-)%s*$"), 0
 								for option, button in pairs(buttons) do
 									button.Visible = option:lower():find(query, 1, true) ~= nil
-									if button.Visible then count += 1 end
+									if button.Visible then count = count + 1 end
 								end
 								nothing.Visible = count == 0
 								body.CanvasPosition = Vector2.zero
