@@ -48,6 +48,8 @@ local C = {
 	Error = Color3.fromRGB(255, 146, 156),
 }
 Lib.Theme = C
+-- corner sizes for the whole UI: change them here
+local CORNER = { Window = 6, Card = 5, Control = 4, Small = 3, Line = 2 } -- toggles and sliders stay fully round
 local REGULAR, BOLD, BLACK = Enum.Font.GothamMedium, Enum.Font.GothamBold, Enum.Font.GothamBlack
 local LOGO_URL = "https://raw.githubusercontent.com/Binintrozza/GUI-SCRIPT/main/Logo.png"
 
@@ -174,7 +176,7 @@ function Lib:Window(Settings)
 		Name = "Base", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = Settings.Size or UDim2.fromOffset(868, 550),
 		BackgroundColor3 = C.White, Active = true, ClipsDescendants = true,
 	}, screen)
-	Round(base, 10); Stroke(base, 0, C.CardEdge)
+	Round(base, CORNER.Window); Stroke(base, 0, C.CardEdge)
 	New("UIGradient", { Rotation = 90, Color = ColorSequence.new({
 		ColorSequenceKeypoint.new(0, C.SkyTop), ColorSequenceKeypoint.new(0.55, C.SkyMiddle), ColorSequenceKeypoint.new(1, C.SkyBottom),
 	}) }, base)
@@ -189,7 +191,7 @@ function Lib:Window(Settings)
 
 	local SIDE = 206
 	local sidebar = New("Frame", { Name = "Sidebar", Size = UDim2.new(0, SIDE, 1, 0), BackgroundColor3 = C.SkyTop, BackgroundTransparency = 0.4 }, base)
-	Round(sidebar, 10)
+	Round(sidebar, CORNER.Window)
 	New("Frame", { Position = UDim2.fromOffset(SIDE, 0), Size = UDim2.new(0, 1, 1, 0), BackgroundColor3 = C.CardEdge }, base)
 	local brand = New("Frame", { Size = UDim2.new(1, 0, 0, 76), BackgroundTransparency = 1, Active = true }, sidebar)
 	local logo = New("ImageLabel", { Position = UDim2.fromOffset(10, 12), Size = UDim2.fromOffset(54, 54), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit }, brand)
@@ -205,7 +207,7 @@ function Lib:Window(Settings)
 	local top = New("Frame", { Position = UDim2.fromOffset(SIDE + 1, 0), Size = UDim2.new(1, -SIDE - 1, 0, 56), BackgroundTransparency = 1, Active = true }, base)
 	local tabTitle = Text(top, "", 18, BOLD, C.White, { Position = UDim2.fromOffset(18, 0), Size = UDim2.new(1, -330, 1, 0), TextTruncate = Enum.TextTruncate.AtEnd })
 	local searchHolder = New("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -92, 0.5, 0), Size = UDim2.fromOffset(190, 30), BackgroundColor3 = C.Card }, top)
-	Round(searchHolder, 6); Stroke(searchHolder)
+	Round(searchHolder, CORNER.Control); Stroke(searchHolder)
 	local search = New("TextBox", {
 		Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -20, 1, 0), BackgroundTransparency = 1, Font = REGULAR, PlaceholderText = UIS.KeyboardEnabled and "Search   (Ctrl+K)" or "Search", PlaceholderColor3 = C.Muted,
 		Text = "", TextSize = 13, TextColor3 = C.White, TextXAlignment = Enum.TextXAlignment.Left, ClearTextOnFocus = false, ClipsDescendants = true,
@@ -224,7 +226,7 @@ function Lib:Window(Settings)
 			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -right, 0.5, 0), Size = UDim2.fromOffset(30, 30), BackgroundColor3 = C.Card,
 			AutoButtonColor = false, Font = BOLD, Text = text, TextSize = 15, TextColor3 = C.White,
 		}, top)
-		Round(button, 6); Stroke(button, 0, C.CardEdge); Hover(button, C.Card, C.Button, "BackgroundColor3")
+		Round(button, CORNER.Control); Stroke(button, 0, C.CardEdge); Hover(button, C.Card, C.Button, "BackgroundColor3")
 		button.Activated:Connect(fn)
 		return button
 	end
@@ -265,7 +267,7 @@ function Lib:Window(Settings)
 		local toast = New("TextButton", {
 			Size = UDim2.fromOffset(ToastWidth(info.SizeX), 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.White, AutoButtonColor = false, Text = "",
 		})
-		Round(toast, 8); Stroke(toast); Pad(toast, 18, 15)
+		Round(toast, CORNER.Card); Stroke(toast); Pad(toast, 18, 15)
 		New("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.Card, C.SkyMiddle) }, toast)
 		List(toast, 6)
 		local heading = Text(toast, info.Title or "Bonient Hub", 18, BOLD, C.White, { Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, LayoutOrder = 1 })
@@ -304,9 +306,9 @@ function Lib:Window(Settings)
 		info = info or {}
 		local Dialog = {}
 		local shade = New("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.SkyTop, BackgroundTransparency = 0.35, AutoButtonColor = false, Text = "", ZIndex = 50 }, base)
-		Round(shade, 10)
+		Round(shade, CORNER.Window)
 		local box = New("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(340, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.Card }, shade)
-		Round(box, 8); Stroke(box); Pad(box, 18); List(box, 10)
+		Round(box, CORNER.Card); Stroke(box); Pad(box, 18); List(box, 10)
 		local heading = Text(box, info.Title or "", 17, BOLD, C.White, { Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, LayoutOrder = 1 })
 		local body = Text(box, info.Description or "", 13, REGULAR, C.Muted, { Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, LayoutOrder = 2 })
 		for index, option in ipairs(info.Buttons or { { Name = "OK" } }) do
@@ -314,7 +316,7 @@ function Lib:Window(Settings)
 				Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = index == 1 and C.White or C.Button, AutoButtonColor = false, Font = BOLD, Text = option.Name or "OK", TextSize = 14,
 				TextColor3 = index == 1 and C.Ink or C.White, LayoutOrder = 2 + index,
 			}, box)
-			Round(button, 6); Hover(button, 0, 0.2)
+			Round(button, CORNER.Control); Hover(button, 0, 0.2)
 			button.Activated:Connect(function() shade:Destroy(); Fire(option.Callback) end)
 		end
 		function Dialog:UpdateTitle(text) heading.Text = text end
@@ -351,7 +353,7 @@ function Lib:Window(Settings)
 	local searchOpen, matches, picked, rows, recent = false, {}, 1, {}, {}
 	local backdrop = New("TextButton", { Position = pages.Position, Size = pages.Size, BackgroundColor3 = C.SkyTop, BackgroundTransparency = 0.45, AutoButtonColor = false, Text = "", Visible = false, ZIndex = 29 }, base)
 	local panel = New("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 52), Size = UDim2.fromOffset(380, 60), BackgroundColor3 = C.Card, Active = true, Visible = false, ZIndex = 30 }, base)
-	Round(panel, 8); Stroke(panel)
+	Round(panel, CORNER.Card); Stroke(panel)
 	local results = New("ScrollingFrame", {
 		Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 3, ScrollBarImageColor3 = C.Edge,
 		ScrollingDirection = Enum.ScrollingDirection.Y,
@@ -376,7 +378,7 @@ function Lib:Window(Settings)
 			local y = page.CanvasPosition.Y + row.AbsolutePosition.Y - page.AbsolutePosition.Y - page.AbsoluteSize.Y * 0.3
 			Tween(page, 0.2, { CanvasPosition = Vector2.new(0, math.clamp(y, 0, math.max(page.AbsoluteCanvasSize.Y - page.AbsoluteSize.Y, 0))) })
 			if item.glow then item.glow:Destroy() end
-			if not row:FindFirstChildOfClass("UICorner") then Round(row, 6) end
+			if not row:FindFirstChildOfClass("UICorner") then Round(row, CORNER.Control) end
 			local glow = Stroke(row, 0, C.Shine); glow.Thickness = 2
 			item.glow = glow
 			task.wait(0.9)
@@ -391,7 +393,7 @@ function Lib:Window(Settings)
 		if row then return row end
 		row = {}
 		row.button = New("TextButton", { LayoutOrder = index, Size = UDim2.new(1, 0, 0, 42), BackgroundColor3 = C.Selected, BackgroundTransparency = 1, AutoButtonColor = false, Text = "" }, results)
-		Round(row.button, 6)
+		Round(row.button, CORNER.Control)
 		row.title = Text(row.button, "", 14, REGULAR, C.White, { Position = UDim2.fromOffset(10, 4), Size = UDim2.new(1, -100, 0, 18), TextTruncate = Enum.TextTruncate.AtEnd })
 		row.path = Text(row.button, "", 12, REGULAR, C.Muted, { Position = UDim2.fromOffset(10, 22), Size = UDim2.new(1, -20, 0, 15), TextTruncate = Enum.TextTruncate.AtEnd })
 		row.kind = Text(row.button, "", 11, BOLD, C.Shine, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 4), Size = UDim2.fromOffset(80, 18), TextXAlignment = Enum.TextXAlignment.Right })
@@ -483,9 +485,9 @@ function Lib:Window(Settings)
 			local Tab = { Settings = tabSettings }
 			local tab = { name = tabSettings.Name or "Tab", sections = {} }
 			tab.button = New("TextButton", { Size = UDim2.new(1, 0, 0, 36), BackgroundColor3 = C.Selected, BackgroundTransparency = 1, AutoButtonColor = false, Text = "" }, holder)
-			Round(tab.button, 6)
+			Round(tab.button, CORNER.Control)
 			tab.mark = New("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0), Size = UDim2.fromOffset(3, 18), BackgroundColor3 = C.White, Visible = false }, tab.button)
-			Round(tab.mark, 2)
+			Round(tab.mark, CORNER.Line)
 			local hasIcon = tabSettings.Image ~= nil and tabSettings.Image ~= ""
 			if hasIcon then New("ImageLabel", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 0), Size = UDim2.fromOffset(20, 20), BackgroundTransparency = 1, Image = tabSettings.Image, ScaleType = Enum.ScaleType.Fit }, tab.button) end
 			tab.label = Text(tab.button, tab.name, 14, BOLD, C.Muted, { Position = UDim2.fromOffset(hasIcon and 38 or 14, 0), Size = UDim2.new(1, hasIcon and -44 or -20, 1, 0), TextTruncate = Enum.TextTruncate.AtEnd })
@@ -516,7 +518,7 @@ function Lib:Window(Settings)
 				sectionSettings = sectionSettings or {}
 				local Section = {}
 				local frame = New("Frame", { Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.Card }, sectionSettings.Side == "Right" and right or left)
-				Round(frame, 8); Stroke(frame, 0, C.CardEdge); Pad(frame, 14, 12); List(frame, 8)
+				Round(frame, CORNER.Card); Stroke(frame, 0, C.CardEdge); Pad(frame, 14, 12); List(frame, 8)
 				local section = { frame = frame, items = {} }
 				table.insert(tab.sections, section)
 				local order = 0
@@ -542,7 +544,7 @@ function Lib:Window(Settings)
 					local Button = { Settings = s }
 					local row, item = Item(Button, s.Name, flag, 34, "Button")
 					local button = New("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.Button, AutoButtonColor = false, Font = BOLD, Text = s.Name or "Button", TextSize = 14, TextColor3 = C.White, TextTruncate = Enum.TextTruncate.AtEnd }, row)
-					Round(button, 6); Stroke(button); Hover(button, C.Button, C.ButtonHover, "BackgroundColor3")
+					Round(button, CORNER.Control); Stroke(button); Hover(button, C.Button, C.ButtonHover, "BackgroundColor3")
 					button.Activated:Connect(function() Fire(Button.Settings.Callback) end)
 					function Button:UpdateName(text) button.Text = text; item.name = text end
 					return Button
@@ -580,7 +582,7 @@ function Lib:Window(Settings)
 					local name = Text(row, s.Name, 14, REGULAR, C.White, { Size = UDim2.new(1, -80, 0, 24), TextTruncate = Enum.TextTruncate.AtEnd })
 					-- the value sits in a field like every other input, so it looks editable
 					local field = New("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(60, 24), BackgroundColor3 = C.Field }, row)
-					Round(field, 6); local fieldStroke = Stroke(field)
+					Round(field, CORNER.Control); local fieldStroke = Stroke(field)
 					local box = New("TextBox", { Position = UDim2.fromOffset(6, 0), Size = UDim2.new(1, -12, 1, 0), BackgroundTransparency = 1, Font = BOLD, Text = "", PlaceholderColor3 = C.Muted, TextSize = 13, TextColor3 = C.Shine, ClearTextOnFocus = false, ClipsDescendants = true }, field)
 					local bar = New("Frame", { Position = UDim2.fromOffset(0, 35), Size = UDim2.new(1, 0, 0, 5), BackgroundColor3 = C.Track }, row)
 					Round(bar, 3)
@@ -675,7 +677,7 @@ function Lib:Window(Settings)
 					local row, item = Item(Input, s.Name, flag, 32)
 					local name = Text(row, s.Name, 14, REGULAR, C.White, { Size = UDim2.new(0.5, -6, 1, 0), TextTruncate = Enum.TextTruncate.AtEnd })
 					local holder2 = New("Frame", { Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(0.5, 1), BackgroundColor3 = C.Field }, row)
-					Round(holder2, 6); local stroke = Stroke(holder2)
+					Round(holder2, CORNER.Control); local stroke = Stroke(holder2)
 					local box = New("TextBox", { Position = UDim2.fromOffset(9, 0), Size = UDim2.new(1, -18, 1, 0), BackgroundTransparency = 1, Font = REGULAR, Text = "", PlaceholderText = s.Placeholder or "", PlaceholderColor3 = C.Muted, TextSize = 13, TextColor3 = C.White, TextXAlignment = Enum.TextXAlignment.Left, ClearTextOnFocus = false, ClipsDescendants = true }, holder2)
 					local rules = {
 						Numeric = function(t) local sign = t:sub(1, 1) == "-" and "-" or ""; return sign .. (t:gsub("%D", "")) end,
@@ -710,7 +712,7 @@ function Lib:Window(Settings)
 					local row, item = Item(Keybind, s.Name, flag, 30)
 					local name = NameLabel(row, s.Name, 110)
 					local button = New("TextButton", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(1, 0.5), Size = UDim2.fromOffset(100, 26), BackgroundColor3 = C.Field, AutoButtonColor = false, Font = BOLD, TextSize = 12, TextColor3 = C.Shine, TextTruncate = Enum.TextTruncate.AtEnd }, row)
-					Round(button, 6); Stroke(button)
+					Round(button, CORNER.Control); Stroke(button)
 					local function Draw() button.Text = Keybind.Bound and Keybind.Bound.Name or "None" end
 					Draw()
 					button.Activated:Connect(function() button.Text = "Press a key..."; Window._capture = Keybind end)
@@ -728,10 +730,9 @@ function Lib:Window(Settings)
 					local row, item = Item(Dropdown, s.Name, flag)
 					List(row, 5)
 					local head = New("TextButton", { LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = C.Field, AutoButtonColor = false, Text = "" }, row)
-					Round(head, 6); Stroke(head)
-					local caption = Text(head, "", 13, REGULAR, C.White, { Position = UDim2.fromOffset(11, 0), Size = UDim2.new(1, -36, 1, 0), TextTruncate = Enum.TextTruncate.AtEnd })
-					local arrow = Text(head, "v", 13, BOLD, C.Muted, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 0), Size = UDim2.new(0, 16, 1, 0), TextXAlignment = Enum.TextXAlignment.Center })
-					local options, buttons, selected, open, body, filterBox, name = {}, {}, {}, false, nil, nil, s.Name or "Dropdown"
+					Round(head, CORNER.Control); Stroke(head)
+					local caption = Text(head, "", 13, REGULAR, C.White, { Position = UDim2.fromOffset(11, 0), Size = UDim2.new(1, -22, 1, 0), TextTruncate = Enum.TextTruncate.AtEnd })
+					local options, buttons, selected, open, popup, filterBox, name = {}, {}, {}, false, nil, nil, s.Name or "Dropdown"
 
 					item.extra = function() return table.concat(options, " ") end -- options can be searched too
 					local function Draw()
@@ -761,37 +762,68 @@ function Lib:Window(Settings)
 						else selected = { option } end
 						Draw(); Report()
 					end
-					local function Build() -- only runs once the list is opened
-						if body then body:Destroy() end
+					-- Search = true / false decides; left out, long lists get a search box by themselves
+					local function Clear()
+						if popup then popup:Destroy(); popup = nil end
+						filterBox = nil
 						table.clear(buttons)
-						body = New("ScrollingFrame", { LayoutOrder = 2, Size = UDim2.fromScale(1, 0), BackgroundColor3 = C.Field, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 3, ScrollBarImageColor3 = C.Edge, ScrollingDirection = Enum.ScrollingDirection.Y }, row)
-						Round(body, 6); Pad(body, 5); List(body, 3)
-						if s.Search then
-							filterBox = New("TextBox", { LayoutOrder = 0, Size = UDim2.new(1, 0, 0, 26), BackgroundColor3 = C.FieldHover, Font = REGULAR, Text = "", PlaceholderText = "Search", PlaceholderColor3 = C.Muted, TextSize = 13, TextColor3 = C.White, ClearTextOnFocus = false }, body)
-							Round(filterBox, 5)
-							filterBox:GetPropertyChangedSignal("Text"):Connect(function()
-								local query = filterBox.Text:lower()
-								for option, button in pairs(buttons) do button.Visible = option:lower():find(query, 1, true) ~= nil end
+					end
+					local function Build() -- only runs once the list is opened
+						Clear()
+						popup = New("Frame", { LayoutOrder = 2, Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.Field }, row) -- one box: search, line, options
+						Round(popup, CORNER.Control); Stroke(popup, 0, C.CardEdge); List(popup, 0)
+						local body = New("ScrollingFrame", { LayoutOrder = 3, Size = UDim2.fromScale(1, 0), BackgroundTransparency = 1, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 3, ScrollBarImageColor3 = C.Edge, ScrollingDirection = Enum.ScrollingDirection.Y }, popup)
+						Pad(body, 5); List(body, 3)
+						local nothing = Text(body, "Nothing found", 13, REGULAR, C.Muted, { LayoutOrder = 0, Size = UDim2.new(1, 0, 0, 26), TextXAlignment = Enum.TextXAlignment.Center, Visible = false })
+						local function Fit(count) body.Size = UDim2.new(1, 0, 0, math.min(7 + math.max(count, 1) * 29, 180)) end
+						local search = s.Search
+						if search == nil then search = #options > 7 end
+						if search then -- sits above the list, so it stays put while scrolling
+							local line = New("Frame", { LayoutOrder = 2, Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = C.CardEdge }, popup)
+							local holder = New("Frame", { LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 32), BackgroundTransparency = 1 }, popup)
+							filterBox = New("TextBox", { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -24, 1, 0), BackgroundTransparency = 1, Font = REGULAR, Text = "", PlaceholderText = "Search options", PlaceholderColor3 = C.Muted, TextSize = 13, TextColor3 = C.White, TextXAlignment = Enum.TextXAlignment.Left, ClearTextOnFocus = false, ClipsDescendants = true }, holder)
+							local box = filterBox
+							box:GetPropertyChangedSignal("Text"):Connect(function()
+								local query, count = box.Text:lower():match("^%s*(.-)%s*$"), 0
+								for option, button in pairs(buttons) do
+									button.Visible = option:lower():find(query, 1, true) ~= nil
+									if button.Visible then count += 1 end
+								end
+								nothing.Visible = count == 0
+								body.CanvasPosition = Vector2.zero
+								Fit(count)
+							end)
+							box.Focused:Connect(function() line.BackgroundColor3 = C.Shine end)
+							box.FocusLost:Connect(function(enter)
+								line.BackgroundColor3 = C.CardEdge
+								if not enter or box.Text == "" then return end
+								for _, option in ipairs(options) do -- Enter picks the first match
+									if buttons[option] and buttons[option].Visible then
+										if not table.find(selected, option) then Pick(option) end
+										return
+									end
+								end
 							end)
 						end
 						for index, option in ipairs(options) do
 							if not buttons[option] then
 								local button = New("TextButton", { LayoutOrder = index, Size = UDim2.new(1, 0, 0, 26), BackgroundColor3 = C.Selected, BackgroundTransparency = 1, AutoButtonColor = false, Font = REGULAR, Text = "  " .. option, TextSize = 13, TextColor3 = C.Muted, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, body)
-								Round(button, 5)
+								Round(button, CORNER.Small)
 								button.Activated:Connect(function() Pick(option) end)
 								buttons[option] = button
 							end
 						end
-						body.Size = UDim2.new(1, 0, 0, math.min(10 + (#options + (s.Search and 1 or 0)) * 29, 180))
+						Fit(#options)
 						Draw()
 					end
 					local function SetOpen(state)
-						open = state; arrow.Text = open and "^" or "v"
-						if open and not body then Build() end
-						if body then body.Visible = open end
+						open = state
+						if open and not popup then Build() end
+						if popup then popup.Visible = open end
+						if filterBox and not open then filterBox.Text = "" end
 					end
 					head.Activated:Connect(function() SetOpen(not open) end)
-					local function Rebuild() if body then body:Destroy(); body = nil; table.clear(buttons) end; SetOpen(open); Draw() end
+					local function Rebuild() Clear(); SetOpen(open); Draw() end
 					for _, option in ipairs(type(s.Options) == "table" and s.Options or {}) do table.insert(options, tostring(option)) end
 					if s.Multi and type(s.Default) == "table" then
 						for key, value in pairs(s.Default) do -- accepts {"A","B"} and {A = true}
@@ -847,7 +879,7 @@ function Lib:Window(Settings)
 					local head = New("TextButton", { LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 28), BackgroundTransparency = 1, AutoButtonColor = false, Text = "" }, row)
 					local name = NameLabel(head, s.Name, 50)
 					local swatch = New("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(1, 0.5), Size = UDim2.fromOffset(38, 20), BackgroundColor3 = Picker.Color }, head)
-					Round(swatch, 6); Stroke(swatch)
+					Round(swatch, CORNER.Control); Stroke(swatch)
 					local h, sat, v = Picker.Color:ToHSV()
 					local body, bars, hexBox = nil, {}, nil
 					local function Draw()
@@ -880,7 +912,7 @@ function Lib:Window(Settings)
 						body = New("Frame", { LayoutOrder = 2, Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1 }, row)
 						Pad(body, 4, 3); List(body, 9)
 						hexBox = New("TextBox", { LayoutOrder = 9, Size = UDim2.new(1, 0, 0, 26), BackgroundColor3 = C.Field, Font = BOLD, TextSize = 13, TextColor3 = C.White, Text = "", ClearTextOnFocus = false, ClipsDescendants = true }, body)
-						Round(hexBox, 6); Stroke(hexBox)
+						Round(hexBox, CORNER.Control); Stroke(hexBox)
 						hexBox:GetPropertyChangedSignal("Text"):Connect(function() if #hexBox.Text > 7 then hexBox.Text = hexBox.Text:sub(1, 7) end end)
 						hexBox.FocusLost:Connect(function() local color = FromHex(hexBox.Text); if color then Picker:SetColor(color) else Draw() end end)
 						Bar(1, "H", function(x) h = x end); Bar(2, "S", function(x) sat = x end); Bar(3, "V", function(x) v = x end)
@@ -971,13 +1003,13 @@ function Lib:Window(Settings)
 	function Window:GlobalSetting(s)
 		if not quick then
 			quick = New("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 52), Size = UDim2.fromOffset(230, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.Card, Visible = false, ZIndex = 20 }, base)
-			Round(quick, 8); Stroke(quick); Pad(quick, 8); List(quick, 4)
+			Round(quick, CORNER.Card); Stroke(quick); Pad(quick, 8); List(quick, 4)
 			searchHolder.Position = UDim2.new(1, -126, 0.5, 0)
 			TopButton("...", 82, "Settings", function() quick.Visible = not quick.Visible end)
 		end
 		local api, state = {}, s.Default and true or false
 		local button = New("TextButton", { Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = C.Selected, BackgroundTransparency = 1, AutoButtonColor = false, Font = REGULAR, TextSize = 13, TextColor3 = C.White, TextXAlignment = Enum.TextXAlignment.Left }, quick)
-		Round(button, 6); Pad(button, 8, 0); Hover(button, 1, 0)
+		Round(button, CORNER.Control); Pad(button, 8, 0); Hover(button, 1, 0)
 		local name = s.Name or "Setting"
 		local function Draw() button.Text = (state and "[x]  " or "[  ]  ") .. name end
 		Draw()
@@ -1051,7 +1083,7 @@ function Lib:Window(Settings)
 	if Settings.ToggleButton then
 		-- sky gradient like the window, with a light that runs once around the border on hover
 		floating = New("TextButton", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 37), Size = UDim2.fromOffset(48, 48), BackgroundColor3 = Color3.fromRGB(205, 210, 230), AutoButtonColor = false, Text = "" }, screen)
-		Round(floating, 8)
+		Round(floating, CORNER.Card)
 		New("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.SkyMiddle, C.Button) }, floating)
 		local border = Stroke(floating, 0, C.White); border.Thickness = 1.5
 		local light = New("UIGradient", { Rotation = 45, Color = ColorSequence.new({
